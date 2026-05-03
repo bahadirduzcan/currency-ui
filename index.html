@@ -760,7 +760,7 @@
    YAPILANDIRMA
 ═══════════════════════════════════════════════════ */
 const API_URL     = 'https://currency.bahadirduzcan.com.tr/';
-const REFRESH_SEC = 3;
+const REFRESH_SEC = 30;
 const HISTORY_MAX = 50; /* Her parite için saklanacak max veri sayısı */
 
 /* ═══════════════════════════════════════════════════
@@ -786,10 +786,10 @@ const INTL_PAIRS = [
 ];
 
 const METALS = [
-  { key:'ALTIN',    name:'Altın',    sub:'Gram · XAU/TRY', icon:'🥇', iconcls:'gold-m'   },
-  { key:'GUMUSTRY', name:'Gümüş',   sub:'Gram · XAG/TRY', icon:'🥈', iconcls:'silver-m' },
-  { key:'PLATIN',   name:'Platin',  sub:'Gram · XPT/TRY', icon:'💠', iconcls:'platin-m' },
-  { key:'PALADYUM', name:'Paladyum',sub:'Gram · XPD/TRY', icon:'🔷', iconcls:'palad-m'  },
+  { key:'GRAMALTIN', name:'Altın',    sub:'Gram · XAU/TRY', icon:'🥇', iconcls:'gold-m'   },
+  { key:'GUMUSTRY',  name:'Gümüş',   sub:'Gram · XAG/TRY', icon:'🥈', iconcls:'silver-m' },
+  { key:'PLATIN',    name:'Platin',  sub:'Gram · XPT/TRY', icon:'💠', iconcls:'platin-m' },
+  { key:'PALADYUM',  name:'Paladyum',sub:'Gram · XPD/TRY', icon:'🔷', iconcls:'palad-m'  },
 ];
 
 const COIN_SVG = {
@@ -946,6 +946,16 @@ function dirBadge(dir) {
   return { text: '—', cls: 'flat' };
 }
 
+/* API'den gelen gunluk yuzde degisim (degisim alani) icin badge */
+function pctBadge(pct) {
+  if (pct === undefined || pct === null || isNaN(pct)) return { text: '—', cls: 'flat' };
+  const n = Number(pct);
+  if (n === 0) return { text: '0,00%', cls: 'flat' };
+  const sign = n > 0 ? '+' : '';
+  const cls  = n > 0 ? 'up'  : 'down';
+  return { text: `${sign}${n.toFixed(2)}%`, cls };
+}
+
 function updateEl(id, newVal) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -1043,6 +1053,7 @@ function matchesSearch(text) {
 function renderRateCard(d) {
   const sp   = spreadVal(d.buy, d.sell);
   const chg  = fmtChange(d.dir);
+  const pct  = pctBadge(d.degisim);
   const hist = priceHistory[d.key] || [];
   const isUp = hist.length >= 2 ? hist[hist.length-1] >= hist[0] : true;
   const spark = buildSparkline(hist, 180, 32, isUp ? '#22c55e' : '#ef4444');
@@ -1058,6 +1069,7 @@ function renderRateCard(d) {
       </div>
       <div class="card-top-right">
         <div class="trend-badge ${chg.cls}">${chg.text}</div>
+        <div class="change-badge ${pct.cls}">${pct.text}</div>
       </div>
     </div>
     <div class="price-row">
@@ -1074,7 +1086,7 @@ function renderRateCard(d) {
 
 function renderMetalRow(m) {
   const sp  = spreadVal(m.buy, m.sell);
-  const chg = fmtChange(m.dir);
+  const pct = pctBadge(m.degisim);
   return `
   <tr data-modal-key="${m.key}" style="cursor:pointer;">
     <td>
@@ -1085,7 +1097,7 @@ function renderMetalRow(m) {
     </td>
     <td class="td-buy">${fmt(m.buy, 2)}</td>
     <td class="td-sell">${fmt(m.sell, 2)}</td>
-    <td class="td-change"><span class="change-badge ${chg.cls}">${chg.text}</span></td>
+    <td class="td-change"><span class="change-badge ${pct.cls}">${pct.text}</span></td>
     <td class="td-spread">${sp}</td>
   </tr>`;
 }
@@ -1108,14 +1120,15 @@ function renderBigCards(data) {
   const BIG_DEFS = [
     { key:'USDTRY', pair:'USD / TRY', full:'Amerikan Doları · Türk Lirası', flag:'🇺🇸', cls:'usd', buyId:'big-usd-buy',  sellId:'big-usd-sell'  },
     { key:'EURTRY', pair:'EUR / TRY', full:'Euro · Türk Lirası',             flag:'🇪🇺', cls:'eur', buyId:'big-eur-buy',  sellId:'big-eur-sell'  },
-    { key:'GBPTRY', pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧', cls:'gbp', buyId:'big-gbp-buy',  sellId:'big-gbp-sell'  },
-    { key:'ALTIN',  pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',     flag:'🏅', cls:'gold-c',buyId:'big-gold-buy',sellId:'big-gold-sell' },
+    { key:'GBPTRY',    pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧', cls:'gbp', buyId:'big-gbp-buy',  sellId:'big-gbp-sell'  },
+    { key:'GRAMALTIN', pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',    flag:'🏅', cls:'gold-c',buyId:'big-gold-buy',sellId:'big-gold-sell' },
   ];
 
   const html = BIG_DEFS.map(c => {
     const d    = data[c.key] || {};
     const dir  = calcDir('big_' + c.key, d.satis);
     const chg  = fmtChange(dir);
+    const pct  = pctBadge(d.degisim);
     const hist = priceHistory[c.key] || [];
     const isUp = hist.length >= 2 ? hist[hist.length-1] >= hist[0] : true;
     const spark = buildSparkline(hist, 300, 40, isUp ? '#22c55e' : '#ef4444');
@@ -1124,9 +1137,10 @@ function renderBigCards(data) {
       <div class="glow"></div>
       <div class="big-card-header">
         <div>
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div class="big-pair">${c.pair}</div>
             <span class="change-badge ${chg.cls}" style="font-size:.68rem;">${chg.text}</span>
+            <span class="change-badge ${pct.cls}" style="font-size:.68rem;">${pct.text}</span>
           </div>
           <div class="big-full">${c.full}</div>
         </div>
@@ -1157,8 +1171,8 @@ document.addEventListener('click', e => {
     ...COINS.map(c => ({ key:c.key, pair:c.name, full:'Altın Münze', flag:'' })),
     { key:'USDTRY', pair:'USD / TRY', full:'Amerikan Doları · Türk Lirası', flag:'🇺🇸' },
     { key:'EURTRY', pair:'EUR / TRY', full:'Euro · Türk Lirası',             flag:'🇪🇺' },
-    { key:'GBPTRY', pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧' },
-    { key:'ALTIN',  pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',     flag:'🏅' },
+    { key:'GBPTRY',    pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧' },
+    { key:'GRAMALTIN', pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',    flag:'🏅' },
   ];
   const def = allDefs.find(x => x.key === key);
   if (!def) return;
@@ -1197,7 +1211,7 @@ function buildTicker(data) {
 ═══════════════════════════════════════════════════ */
 function renderFiltered(data) {
   const tryRows = TRY_PAIRS
-    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis) }; })
+    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis), degisim: d.degisim }; })
     .filter(r => matchesSearch(r.pair) || matchesSearch(r.full));
   document.getElementById('try-grid').innerHTML = tryRows.length
     ? tryRows.map(renderRateCard).join('')
@@ -1206,7 +1220,7 @@ function renderFiltered(data) {
   if (cntTry) cntTry.textContent = tryRows.length + ' parite';
 
   const intlRows = INTL_PAIRS
-    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis) }; })
+    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis), degisim: d.degisim }; })
     .filter(r => matchesSearch(r.pair) || matchesSearch(r.full));
   document.getElementById('intl-grid').innerHTML = intlRows.length
     ? intlRows.map(renderRateCard).join('')
@@ -1215,7 +1229,7 @@ function renderFiltered(data) {
   if (cntIntl) cntIntl.textContent = intlRows.length + ' parite';
 
   const metalRows = METALS
-    .map(m => { const d = data[m.key] || {}; return { ...m, buy: d.alis, sell: d.satis, dir: calcDir(m.key, d.satis) }; })
+    .map(m => { const d = data[m.key] || {}; return { ...m, buy: d.alis, sell: d.satis, dir: calcDir(m.key, d.satis), degisim: d.degisim }; })
     .filter(m => matchesSearch(m.name) || matchesSearch(m.sub));
   document.getElementById('metal-body').innerHTML = metalRows.length
     ? metalRows.map(renderMetalRow).join('')
@@ -1234,7 +1248,77 @@ function renderFiltered(data) {
 ═══════════════════════════════════════════════════ */
 let lastData = null;
 
+/* Truncgil v4 sadece TRY pariteleri veriyor; uluslararası
+   parite cross-rate'lerini TRY tabanli kurlardan turetiyoruz.
+   Mantik: A/B = (A/TRY) / (B/TRY), TRY iptal olur. */
+function synthesizeIntlPairs(data) {
+  const get = (k) => {
+    const d = data[k];
+    if (!d || !d.alis || !d.satis) return null;
+    return d;
+  };
+
+  const cross = (a, b) => {
+    if (!a || !b) return null;
+    return {
+      alis:    a.alis  / b.satis,                // konservatif bid
+      satis:   a.satis / b.alis,                 // konservatif ask
+      degisim: (a.degisim ?? 0) - (b.degisim ?? 0),
+      type:    'Currency',
+      name:    'CrossPair',
+      computed: true,
+    };
+  };
+
+  const usd = get('USDTRY');
+  const eur = get('EURTRY');
+  const gbp = get('GBPTRY');
+  const jpy = get('JPYTRY');
+  const cad = get('CADTRY');
+  const chf = get('CHFTRY');
+  const aud = get('AUDTRY');
+
+  const eurusd = cross(eur, usd);  if (eurusd) data.EURUSD = eurusd;
+  const gbpusd = cross(gbp, usd);  if (gbpusd) data.GBPUSD = gbpusd;
+  const audusd = cross(aud, usd);  if (audusd) data.AUDUSD = audusd;
+
+  /* USD bazli olanlar icin tersine cevirme: USD/JPY = 1 / (JPY/USD) */
+  if (usd && jpy) {
+    data.USDJPY = {
+      alis:    usd.alis  / jpy.satis,
+      satis:   usd.satis / jpy.alis,
+      degisim: (usd.degisim ?? 0) - (jpy.degisim ?? 0),
+      type:    'Currency',
+      name:    'CrossPair',
+      computed: true,
+    };
+  }
+  if (usd && cad) {
+    data.USDCAD = {
+      alis:    usd.alis  / cad.satis,
+      satis:   usd.satis / cad.alis,
+      degisim: (usd.degisim ?? 0) - (cad.degisim ?? 0),
+      type:    'Currency',
+      name:    'CrossPair',
+      computed: true,
+    };
+  }
+  if (usd && chf) {
+    data.USDCHF = {
+      alis:    usd.alis  / chf.satis,
+      satis:   usd.satis / chf.alis,
+      degisim: (usd.degisim ?? 0) - (chf.degisim ?? 0),
+      type:    'Currency',
+      name:    'CrossPair',
+      computed: true,
+    };
+  }
+}
+
 function applyData(data) {
+  /* Once cross-pair'leri hesapla ki sonraki adimlar gorebilsin */
+  synthesizeIntlPairs(data);
+
   lastData = data;
 
   /* Geçmiş veriyi güncelle */
@@ -1250,6 +1334,9 @@ function applyData(data) {
   refreshModalIfOpen(data);
 }
 
+/* Son basariyla isledigimiz update_date — ayni gelirse re-render ETMEYIZ */
+let lastSeenUpdateAt = null;
+
 async function fetchRates() {
   const badge = document.getElementById('live-badge');
   const icon  = document.getElementById('spin-icon');
@@ -1262,10 +1349,22 @@ async function fetchRates() {
     const json = await res.json();
 
     if (json.data) {
+      const incomingUpdate = json.last_update || null;
+
+      // Veri degismedi: sadece "live" gostergesini yesilde tut, hicbir DOM yeniden cizilmesin
+      if (incomingUpdate && incomingUpdate === lastSeenUpdateAt) {
+        badge.style.background  = 'rgba(34,197,94,.12)';
+        badge.style.borderColor = 'rgba(34,197,94,.28)';
+        badge.style.color       = '#22c55e';
+        badge.querySelector('.live-dot').style.background = '#22c55e';
+        return; // erken cikis — hiçbir tablo/kart yenilenmez
+      }
+
+      lastSeenUpdateAt = incomingUpdate;
       applyData(json.data);
 
       const lu = document.getElementById('last-update');
-      if (lu) lu.textContent = json.last_update || new Date().toLocaleTimeString('tr-TR');
+      if (lu) lu.textContent = incomingUpdate || new Date().toLocaleTimeString('tr-TR');
 
       badge.style.background  = 'rgba(34,197,94,.12)';
       badge.style.borderColor = 'rgba(34,197,94,.28)';
