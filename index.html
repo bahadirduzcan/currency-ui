@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Döviz & Altın Kurları</title>
+  <title>Döviz &amp; Altın Kurları</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23090c12'/%3E%3Crect width='32' height='32' rx='8' fill='url(%23fg)'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='18' font-weight='800' fill='%23090c12' font-family='Arial,sans-serif'%3E%E2%82%BA%3C/text%3E%3Cdefs%3E%3ClinearGradient id='fg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffe066'/%3E%3Cstop offset='100%25' stop-color='%23c8860a'/%3E%3C/linearGradient%3E%3C/defs%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://currency.bahadirduzcan.com.tr" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
 
     /* ── DARK THEME (default) ── */
     :root, [data-theme="dark"] {
@@ -21,6 +23,7 @@
       --gold2:     #e8a520;
       --green:     #22c55e;
       --red:       #ef4444;
+      --amber:     #f59e0b;
       --blue:      #3b82f6;
       --purple:    #a855f7;
       --cyan:      #06b6d4;
@@ -42,6 +45,7 @@
       --gold2:     #a06808;
       --green:     #16a34a;
       --red:       #dc2626;
+      --amber:     #d97706;
       --blue:      #2563eb;
       --purple:    #7c3aed;
       --cyan:      #0891b2;
@@ -53,7 +57,9 @@
       --glass-border: rgba(0,0,0,0.08);
     }
 
-    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
 
     body {
       font-family: 'Inter', sans-serif;
@@ -109,23 +115,99 @@
     .brand-text h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.3px; line-height: 1.1; }
     .brand-text span { font-size: .75rem; color: var(--muted); font-weight: 400; }
 
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ── LIVE STREAM BADGE ── */
     .live-badge {
-      display: flex; align-items: center; gap: 8px;
-      background: rgba(34,197,94,.1);
-      border: 1px solid rgba(34,197,94,.25);
+      display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 14px; border-radius: 999px;
-      font-size: .75rem; font-weight: 600; color: var(--green); letter-spacing: .5px;
+      font-size: .75rem; font-weight: 600; letter-spacing: .5px;
+      white-space: nowrap;
+      border: 1px solid rgba(59,130,246,.28);
+      background: rgba(59,130,246,.12);
+      color: var(--blue);
+      transition: background-color .25s, border-color .25s, color .25s;
     }
 
     .live-dot {
       width: 7px; height: 7px; border-radius: 50%;
-      background: var(--green);
-      animation: pulse 1.6s ease-in-out infinite;
+      flex-shrink: 0;
+      background: currentColor;
+    }
+
+    .live-badge.is-connecting {
+      background: rgba(59,130,246,.12);
+      border-color: rgba(59,130,246,.28);
+      color: var(--blue);
+    }
+
+    .live-badge.is-live {
+      background: rgba(34,197,94,.12);
+      border-color: rgba(34,197,94,.28);
+      color: var(--green);
+    }
+
+    .live-badge.is-reconnecting,
+    .live-badge.is-fallback {
+      background: rgba(245,158,11,.13);
+      border-color: rgba(245,158,11,.32);
+      color: var(--amber);
+    }
+
+    .live-badge.is-error {
+      background: rgba(239,68,68,.12);
+      border-color: rgba(239,68,68,.28);
+      color: var(--red);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .live-badge.is-live .live-dot,
+      .live-badge.is-connecting .live-dot,
+      .live-badge.is-reconnecting .live-dot {
+        animation: pulse 1.6s ease-in-out infinite;
+      }
     }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50%       { opacity: .4; transform: scale(.7); }
+      50%      { opacity: .35; transform: scale(.72); }
+    }
+
+    /* ── REFRESH / STREAM BUTTON ── */
+    .refresh-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(59,130,246,.1);
+      border: 1px solid rgba(59,130,246,.25);
+      padding: 6px 14px; border-radius: 999px;
+      font-family: 'Inter', sans-serif;
+      font-size: .72rem; font-weight: 600; color: #60a5fa; letter-spacing: .3px;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color .2s, border-color .2s, color .2s, transform .15s;
+    }
+    [data-theme="light"] .refresh-btn { color: var(--blue); }
+    .refresh-btn:hover {
+      background: rgba(59,130,246,.18);
+      border-color: rgba(59,130,246,.45);
+    }
+    .refresh-btn:active { transform: scale(.97); }
+    .refresh-btn.is-fallback {
+      background: rgba(245,158,11,.1);
+      border-color: rgba(245,158,11,.3);
+      color: var(--amber);
+    }
+    #spin-icon { flex-shrink: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      #spin-icon.is-spinning { animation: spin-once .45s ease-out; }
+    }
+    @keyframes spin-once {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
     }
 
     /* ── TEMA TOGGLE ── */
@@ -145,10 +227,25 @@
 
     #clock {
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
       font-size: 1.4rem; font-weight: 600;
       color: var(--gold); letter-spacing: 1px;
     }
     #date-str { font-size: .78rem; color: var(--muted); }
+
+    /* ── FOCUS INDICATORS ── */
+    .refresh-btn:focus-visible,
+    .theme-toggle:focus-visible,
+    .ticker-toggle:focus-visible,
+    .modal-close:focus-visible,
+    .search-clear:focus-visible,
+    .rate-card:focus-visible,
+    .big-card:focus-visible,
+    .coin-card:focus-visible,
+    .metal-table tbody tr:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
 
     /* ── TICKER BAR ── */
     .ticker-wrap {
@@ -159,6 +256,7 @@
       border-bottom: 1px solid var(--border);
       overflow: hidden; height: 38px;
       display: flex; align-items: center;
+      contain: layout style paint;
     }
 
     .ticker-label {
@@ -168,18 +266,79 @@
       z-index: 2; height: 100%; display: flex; align-items: center;
     }
 
-    .ticker-track { display: flex; gap: 0; animation: scroll 40s linear infinite; white-space: nowrap; }
+    .ticker-scroll {
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    .ticker-track {
+      display: flex;
+      gap: 0;
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .ticker-track {
+        animation: scroll 40s linear infinite;
+        will-change: transform;
+      }
+      .ticker-wrap:hover .ticker-track,
+      .ticker-wrap:focus-within .ticker-track,
+      .ticker-wrap.is-paused .ticker-track {
+        animation-play-state: paused;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ticker-scroll {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .ticker-scroll::-webkit-scrollbar { display: none; }
+      [data-ticker-dup="true"] { display: none; }
+      .ticker-toggle { display: none; }
+    }
+
+    .ticker-toggle {
+      flex-shrink: 0;
+      height: 100%;
+      padding: 0 12px;
+      background: var(--surface);
+      border: none;
+      border-left: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: color .2s, background-color .2s;
+    }
+    .ticker-toggle:hover { color: var(--text); background: var(--surface2); }
 
     .ticker-item {
-      padding: 0 28px; font-size: .78rem; font-weight: 500;
+      padding: 0 24px; font-size: .78rem; font-weight: 500;
       display: flex; align-items: center; gap: 8px;
       border-right: 1px solid var(--border);
     }
 
     .ticker-item .name { color: var(--muted); }
-    .ticker-item .val  { font-family: 'JetBrains Mono', monospace; font-size: .76rem; }
+    .ticker-item .val {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .76rem;
+      border-radius: 4px;
+      padding: 1px 4px;
+      margin: 0 -4px;
+    }
+    .ticker-item .dir { font-size: .7rem; width: 1ch; text-align: center; }
     .ticker-item .up   { color: var(--green); }
     .ticker-item .dn   { color: var(--red); }
+    .ticker-item .flat { color: var(--muted); }
+    .ticker-item .val.flat { color: var(--text); }
 
     @keyframes scroll {
       from { transform: translateX(0); }
@@ -201,7 +360,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 14px 10px 40px;
+      padding: 10px 36px 10px 40px;
       font-family: 'Inter', sans-serif; font-size: .85rem; color: var(--text);
       outline: none;
       transition: border-color .2s, box-shadow .2s;
@@ -245,6 +404,7 @@
       margin-left: auto; font-size: .72rem; color: var(--muted);
       background: var(--surface); border: 1px solid var(--border);
       padding: 2px 10px; border-radius: 999px;
+      font-variant-numeric: tabular-nums;
     }
 
     /* ── CARD GRID ── */
@@ -259,6 +419,7 @@
       cursor: pointer;
       transition: transform .2s, box-shadow .2s, border-color .2s;
       position: relative; overflow: hidden;
+      contain: layout style;
     }
 
     .rate-card::before {
@@ -273,13 +434,13 @@
     .rate-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px var(--shadow), 0 0 0 1px rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
     .rate-card:hover::before { opacity: 1; }
 
-    .rate-card.try   ::before { background: linear-gradient(90deg,#f5c842,#e8a520); }
-    .rate-card.intl  ::before { background: linear-gradient(90deg,#3b82f6,#06b6d4); }
+    .rate-card.try::before  { background: linear-gradient(90deg,#f5c842,#e8a520); }
+    .rate-card.intl::before { background: linear-gradient(90deg,#3b82f6,#06b6d4); }
 
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
     .currency-pair { display: flex; align-items: center; gap: 9px; }
 
-    .flag-wrap { position: relative; width: 34px; height: 34px; }
+    .flag-wrap { position: relative; width: 34px; height: 34px; flex-shrink: 0; }
     .flag { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 1.5px solid var(--border); }
     .flag.base  { position: absolute; top: 0; left: 0; background: var(--surface2); }
     .flag.quote { position: absolute; bottom: 0; right: 0; background: var(--surface2); width: 20px; height: 20px; font-size: 10px; }
@@ -289,12 +450,18 @@
 
     .card-top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 
-    .trend-badge { font-size: .65rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+    .trend-badge { font-size: .65rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; transition: background-color .2s, color .2s; }
     .trend-badge.up   { background: rgba(34,197,94,.12); color: var(--green); }
     .trend-badge.down { background: rgba(239,68,68,.12);  color: var(--red); }
     .trend-badge.flat { background: rgba(100,116,139,.1); color: var(--muted); }
 
-    .change-badge { font-size: .62rem; font-weight: 600; font-family: 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 999px; }
+    .change-badge {
+      font-size: .62rem; font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px; border-radius: 999px;
+      transition: background-color .2s, color .2s;
+    }
     .change-badge.up   { background: rgba(34,197,94,.1);  color: var(--green); }
     .change-badge.down { background: rgba(239,68,68,.1);  color: var(--red); }
     .change-badge.flat { background: rgba(100,116,139,.1); color: var(--muted); }
@@ -303,13 +470,26 @@
 
     .price-box { background: var(--card-bg2); border-radius: 10px; padding: 10px 12px; }
     .price-label { font-size: .6rem; font-weight: 600; letter-spacing: .8px; color: var(--muted); margin-bottom: 4px; }
-    .price-value { font-family: 'JetBrains Mono', monospace; font-size: .85rem; font-weight: 600; }
+    .price-value {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .85rem; font-weight: 600;
+      border-radius: 5px;
+      padding: 0 4px;
+      margin: 0 -4px;
+    }
     .price-box.buy  .price-value { color: var(--green); }
     .price-box.sell .price-value { color: var(--red); }
 
     .spread { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; }
     .spread-label { font-size: .6rem; color: var(--muted); }
-    .spread-value { font-family: 'JetBrains Mono', monospace; font-size: .62rem; color: var(--muted); background: var(--surface2); padding: 2px 7px; border-radius: 999px; }
+    .spread-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .62rem; color: var(--muted);
+      background: var(--surface2); padding: 2px 7px; border-radius: 999px;
+    }
 
     /* ── SPARKLINE ── */
     .sparkline-wrap { margin-top: 10px; height: 32px; }
@@ -326,6 +506,7 @@
       position: relative; overflow: hidden;
       transition: transform .2s, box-shadow .2s;
       cursor: pointer;
+      contain: layout style;
     }
     .big-card::after {
       content: ''; position: absolute; inset: 0;
@@ -334,7 +515,7 @@
     }
     .big-card:hover { transform: translateY(-4px); box-shadow: 0 20px 50px var(--shadow), 0 0 0 1px rgba(255,255,255,.1); }
 
-    .big-card .glow { position: absolute; top: -40px; right: -40px; width: 160px; height: 160px; border-radius: 50%; filter: blur(60px); opacity: .2; }
+    .big-card .glow { position: absolute; top: -40px; right: -40px; width: 160px; height: 160px; border-radius: 50%; filter: blur(60px); opacity: .2; pointer-events: none; }
     .big-card.usd .glow { background: #22c55e; }
     .big-card.eur .glow { background: #3b82f6; }
     .big-card.gbp .glow { background: #a855f7; }
@@ -348,7 +529,15 @@
     .big-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .big-price-box { background: var(--card-bg2); border-radius: 12px; padding: 14px 16px; }
     .big-price-label { font-size: .65rem; font-weight: 700; letter-spacing: .8px; color: var(--muted); margin-bottom: 6px; }
-    .big-price-value { font-family: 'JetBrains Mono', monospace; font-size: 1.15rem; font-weight: 700; }
+    .big-price-value {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem; font-weight: 700;
+      border-radius: 6px;
+      padding: 0 5px;
+      margin: 0 -5px;
+    }
     .big-price-box.buy  .big-price-value { color: var(--green); }
     .big-price-box.sell .big-price-value { color: var(--red); }
 
@@ -373,7 +562,12 @@
     .metal-table tbody tr:last-child { border-bottom: none; }
     .metal-table tbody tr:hover { background: var(--card-bg2); }
     .metal-table td { padding: 16px 20px; font-size: .85rem; }
-    .metal-table td:not(:first-child) { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: .82rem; }
+    .metal-table td:not(:first-child) {
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .82rem;
+    }
 
     .metal-name { display: flex; align-items: center; gap: 12px; }
     .metal-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
@@ -386,6 +580,12 @@
     .metal-sub   { font-size: .65rem; color: var(--muted); margin-top: 2px; }
     .td-buy  { color: var(--green); }
     .td-sell { color: var(--red); }
+    .td-price-pill {
+      display: inline-block;
+      border-radius: 5px;
+      padding: 1px 5px;
+      margin: -1px -5px;
+    }
     .td-spread { color: var(--muted); font-size: .72rem; }
     .td-change { font-size: .72rem; }
 
@@ -400,6 +600,7 @@
       display: flex; align-items: center; gap: 16px;
       transition: transform .2s, box-shadow .2s, border-color .2s;
       position: relative; overflow: hidden; cursor: pointer;
+      contain: layout style;
     }
     .coin-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,.025) 0%, transparent 50%); pointer-events: none; }
     .coin-card:hover { transform: translateY(-3px); box-shadow: 0 12px 32px var(--shadow), 0 0 0 1px rgba(245,200,66,.15); border-color: rgba(245,200,66,.2); }
@@ -409,7 +610,15 @@
     .coin-name { font-size: .82rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
     .coin-prices { display: flex; gap: 12px; }
     .coin-price-label { font-size: .58rem; font-weight: 700; letter-spacing: .8px; color: var(--muted); margin-bottom: 2px; }
-    .coin-price-value { font-family: 'JetBrains Mono', monospace; font-size: .78rem; font-weight: 600; }
+    .coin-price-value {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .78rem; font-weight: 600;
+      border-radius: 5px;
+      padding: 0 4px;
+      margin: 0 -4px;
+    }
     .coin-price.buy  .coin-price-value { color: var(--green); }
     .coin-price.sell .coin-price-value { color: var(--red); }
 
@@ -418,7 +627,10 @@
       0%   { background-position: -600px 0; }
       100% { background-position:  600px 0; }
     }
-    .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.09) 40%, rgba(255,255,255,.04) 80%); background-size: 600px 100%; animation: shimmer 1.4s infinite linear; border-radius: 6px; }
+    .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.09) 40%, rgba(255,255,255,.04) 80%); background-size: 600px 100%; border-radius: 6px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .skeleton { animation: shimmer 1.4s infinite linear; }
+    }
     .skeleton-card { background: var(--card-bg); border: 1px solid var(--glass-border); border-radius: 16px; padding: 18px 20px; }
     .sk-line { height: 10px; border-radius: 5px; margin-bottom: 8px; }
     .sk-line.skeleton { display: block; }
@@ -433,6 +645,7 @@
     footer { position: relative; z-index: 5; text-align: center; padding: 24px 32px 32px; color: var(--muted); font-size: .72rem; border-top: 1px solid var(--border); }
     footer a { color: var(--gold); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
+    #last-update { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
     /* ── RESPONSIVE ── */
     @media (max-width: 640px) {
@@ -461,17 +674,29 @@
       from { opacity: 0; transform: translateY(16px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-    .section { animation: fadeInUp .5s ease both; }
-    .section:nth-child(1) { animation-delay: .05s; }
-    .section:nth-child(2) { animation-delay: .12s; }
-    .section:nth-child(3) { animation-delay: .19s; }
-    .section:nth-child(4) { animation-delay: .26s; }
+    @media (prefers-reduced-motion: no-preference) {
+      .section { animation: fadeInUp .5s ease both; }
+      .section:nth-child(1) { animation-delay: .05s; }
+      .section:nth-child(2) { animation-delay: .12s; }
+      .section:nth-child(3) { animation-delay: .19s; }
+      .section:nth-child(4) { animation-delay: .26s; }
+      .section:nth-child(5) { animation-delay: .32s; }
+    }
 
-    /* ── FLASH ── */
-    @keyframes flash-green { 0% { background: rgba(34,197,94,.25); border-radius:4px; } 100% { background: transparent; } }
-    @keyframes flash-red   { 0% { background: rgba(239,68,68,.25);  border-radius:4px; } 100% { background: transparent; } }
-    .flash-up { animation: flash-green .8s ease-out; }
-    .flash-dn { animation: flash-red   .8s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .rate-card:hover, .big-card:hover, .coin-card:hover, .theme-toggle:hover { transform: none; }
+    }
+
+    /* ── LIVE PRICE TICK FLASH (alternating keyframes: zero forced reflow, zero CLS) ── */
+    @keyframes flash-green-a { 0% { background-color: rgba(34,197,94,.26); } 100% { background-color: transparent; } }
+    @keyframes flash-green-b { 0% { background-color: rgba(34,197,94,.26); } 100% { background-color: transparent; } }
+    @keyframes flash-red-a   { 0% { background-color: rgba(239,68,68,.26); } 100% { background-color: transparent; } }
+    @keyframes flash-red-b   { 0% { background-color: rgba(239,68,68,.26); } 100% { background-color: transparent; } }
+
+    .flash-up-a { animation: flash-green-a .68s ease-out; }
+    .flash-up-b { animation: flash-green-b .68s ease-out; }
+    .flash-dn-a { animation: flash-red-a   .68s ease-out; }
+    .flash-dn-b { animation: flash-red-b   .68s ease-out; }
 
     /* ════════════════════════════════════
        MODAL
@@ -497,8 +722,13 @@
       transform: translateY(20px) scale(.97);
       transition: transform .25s;
       box-shadow: 0 32px 80px rgba(0,0,0,.6);
+      contain: layout style paint;
     }
     .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .modal { transform: none; transition: none; }
+    }
 
     .modal-close {
       position: absolute; top: 18px; right: 18px;
@@ -510,14 +740,23 @@
     }
     .modal-close:hover { color: var(--text); background: var(--card-bg2); }
 
-    .modal-header { margin-bottom: 20px; }
+    .modal-header { margin-bottom: 20px; padding-right: 36px; }
     .modal-pair { font-size: 1.4rem; font-weight: 800; letter-spacing: -.4px; margin-bottom: 4px; }
     .modal-full { font-size: .8rem; color: var(--muted); }
+    .modal-badges { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
     .modal-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
     .modal-price-box { background: var(--surface2); border-radius: 14px; padding: 16px 18px; }
     .modal-price-label { font-size: .65rem; font-weight: 700; letter-spacing: .8px; color: var(--muted); margin-bottom: 6px; }
-    .modal-price-value { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 700; }
+    .modal-price-value {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.3rem; font-weight: 700;
+      border-radius: 6px;
+      padding: 0 5px;
+      margin: 0 -5px;
+    }
     .modal-price-box.buy  .modal-price-value { color: var(--green); }
     .modal-price-box.sell .modal-price-value { color: var(--red); }
 
@@ -531,7 +770,11 @@
     .modal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .modal-stat { background: var(--surface2); border-radius: 12px; padding: 12px 14px; }
     .modal-stat-label { font-size: .6rem; font-weight: 600; letter-spacing: .8px; color: var(--muted); margin-bottom: 5px; }
-    .modal-stat-value { font-family: 'JetBrains Mono', monospace; font-size: .85rem; font-weight: 700; color: var(--text); }
+    .modal-stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: .85rem; font-weight: 700; color: var(--text);
+    }
 
     .modal-spread-badge { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; color: var(--muted); margin-top: 12px; }
     .modal-spread-badge span { font-family: 'JetBrains Mono', monospace; color: var(--text); }
@@ -540,21 +783,24 @@
 <body>
 
 <!-- ═══════════ MODAL ═══════════ -->
-<div class="modal-overlay" id="modal-overlay">
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-pair" aria-hidden="true">
   <div class="modal" id="modal">
-    <button class="modal-close" id="modal-close" aria-label="Kapat">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <button type="button" class="modal-close" id="modal-close" aria-label="Kapat">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M18 6 6 18M6 6l12 12"/>
       </svg>
     </button>
     <div class="modal-header">
       <div style="display:flex;align-items:center;gap:12px;">
-        <div id="modal-flag" style="font-size:28px;"></div>
+        <div id="modal-flag" style="font-size:28px;" aria-hidden="true"></div>
         <div>
           <div class="modal-pair" id="modal-pair">—</div>
           <div class="modal-full" id="modal-full">—</div>
         </div>
-        <span class="change-badge flat" id="modal-dir" style="margin-left:auto;">—</span>
+        <div class="modal-badges">
+          <span class="change-badge flat" id="modal-dir">—</span>
+          <span class="change-badge flat" id="modal-pct">—</span>
+        </div>
       </div>
     </div>
     <div class="modal-prices">
@@ -569,7 +815,7 @@
     </div>
     <div class="modal-chart-wrap">
       <div class="modal-chart-title">SON 50 GÜNCELLEME · SATIŞ FİYATI</div>
-      <svg id="modal-chart" viewBox="0 0 500 140" preserveAspectRatio="none"></svg>
+      <svg id="modal-chart" viewBox="0 0 500 140" preserveAspectRatio="none" role="img" aria-label="Fiyat değişim grafiği"></svg>
     </div>
     <div class="modal-stats">
       <div class="modal-stat">
@@ -591,34 +837,30 @@
 <!-- ═══════════ HEADER ═══════════ -->
 <header>
   <div class="brand">
-    <div class="brand-icon">₺</div>
+    <div class="brand-icon" aria-hidden="true">₺</div>
     <div class="brand-text">
       <h1>Döviz &amp; Altın Kurları</h1>
-      <span>currency.bahadirduzcan.com.tr · Canlı Veri</span>
+      <span>currency.bahadirduzcan.com.tr · Canlı Akış</span>
     </div>
   </div>
 
-  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    <div class="live-badge" id="live-badge">
-      <div class="live-dot"></div>
-      CANLI
+  <div class="header-controls">
+    <div class="live-badge is-connecting" id="live-badge" role="status" aria-live="polite" title="Canlı SSE akışı durumu">
+      <div class="live-dot" aria-hidden="true"></div>
+      <span id="live-status-text">BAĞLANIYOR…</span>
     </div>
-    <div id="refresh-badge" style="
-      display:flex;align-items:center;gap:7px;
-      background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);
-      padding:6px 14px;border-radius:999px;
-      font-size:.72rem;font-weight:600;color:#60a5fa;letter-spacing:.3px;">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="spin-icon" style="transition:transform .4s;">
+    <button type="button" class="refresh-btn" id="refresh-badge" aria-label="Verileri yenile veya canlı akışı tazele" title="Verileri yenile / canlı akışı tazele">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" id="spin-icon" aria-hidden="true">
         <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
         <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
       </svg>
-      <span id="refresh-cd">3s</span>
-    </div>
-    <button class="theme-toggle" id="theme-toggle" aria-label="Tema değiştir">
-      <svg id="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <span id="refresh-cd">SSE</span>
+    </button>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Tema değiştir">
+      <svg id="theme-icon-dark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
       </svg>
-      <svg id="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+      <svg id="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;" aria-hidden="true">
         <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
       </svg>
     </button>
@@ -630,22 +872,30 @@
 </header>
 
 <!-- ═══════════ TICKER ═══════════ -->
-<div class="ticker-wrap">
+<div class="ticker-wrap" id="ticker-wrap">
   <div class="ticker-label">CANLI&nbsp;▶</div>
-  <div style="overflow:hidden;flex:1;display:flex;">
+  <div class="ticker-scroll">
     <div class="ticker-track" id="ticker"></div>
   </div>
+  <button type="button" class="ticker-toggle" id="ticker-toggle" aria-label="Kayan bandı duraklat" title="Kayan bandı duraklat">
+    <svg id="ticker-icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+    </svg>
+    <svg id="ticker-icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true">
+      <polygon points="6,4 20,12 6,20"/>
+    </svg>
+  </button>
 </div>
 
 <!-- ═══════════ SEARCH ═══════════ -->
 <div class="search-wrap">
   <div class="search-inner">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
     </svg>
-    <input type="text" id="search-input" placeholder="Döviz veya metal ara... (USD, EUR, Altın)" autocomplete="off" />
-    <button class="search-clear" id="search-clear" aria-label="Temizle">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <input type="text" id="search-input" placeholder="Döviz veya metal ara... (USD, EUR, Altın)" autocomplete="off" aria-label="Döviz veya metal ara" />
+    <button type="button" class="search-clear" id="search-clear" aria-label="Aramayı temizle">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M18 6 6 18M6 6l12 12"/>
       </svg>
     </button>
@@ -655,10 +905,10 @@
 <!-- ═══════════ MAIN ═══════════ -->
 <main>
 
-  <!-- ── BIG THREE ── -->
+  <!-- ── BIG FOUR ── -->
   <div class="section" id="section-highlight">
     <div class="section-header">
-      <div class="section-icon blue-icon">🌍</div>
+      <div class="section-icon blue-icon" aria-hidden="true">🌍</div>
       <span class="section-title">Öne Çıkan Kurlar</span>
     </div>
     <div class="highlight-grid" id="highlight-grid">
@@ -672,7 +922,7 @@
   <!-- ── TRY PARITELERI ── -->
   <div class="section" id="section-try">
     <div class="section-header">
-      <div class="section-icon gold-icon">₺</div>
+      <div class="section-icon gold-icon" aria-hidden="true">₺</div>
       <span class="section-title">TRY Pariteleri</span>
       <span class="section-count" id="cnt-try">7 parite</span>
     </div>
@@ -687,7 +937,7 @@
   <!-- ── ULUSLARARASI ── -->
   <div class="section" id="section-intl">
     <div class="section-header">
-      <div class="section-icon blue-icon">💱</div>
+      <div class="section-icon blue-icon" aria-hidden="true">💱</div>
       <span class="section-title">Uluslararası Pariteler</span>
       <span class="section-count" id="cnt-intl">6 parite</span>
     </div>
@@ -701,9 +951,9 @@
   <!-- ── KIYMETLİ MADENLER ── -->
   <div class="section" id="section-metal">
     <div class="section-header">
-      <div class="section-icon purple-icon">💎</div>
+      <div class="section-icon purple-icon" aria-hidden="true">💎</div>
       <span class="section-title">Kıymetli Madenler</span>
-      <span class="section-count">4 emtia</span>
+      <span class="section-count" id="cnt-metal">4 emtia</span>
     </div>
     <div class="metal-table">
       <table>
@@ -726,7 +976,7 @@
   <!-- ── ALTIN MÜNZELER ── -->
   <div class="section" id="section-coin">
     <div class="section-header">
-      <div class="section-icon gold-icon">
+      <div class="section-icon gold-icon" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="12" cy="12" r="9" fill="url(#si_cg)" stroke="rgba(245,200,66,.5)" stroke-width="1.2"/>
           <text x="12" y="16" text-anchor="middle" font-size="8" font-weight="800" fill="#090c12" font-family="Inter,sans-serif">₺</text>
@@ -739,7 +989,7 @@
         </svg>
       </div>
       <span class="section-title">Altın Münzeler</span>
-      <span class="section-count">5 münze</span>
+      <span class="section-count" id="cnt-coin">5 münze</span>
     </div>
     <div class="coin-grid" id="coin-grid">
       <div class="skeleton-card" style="border-radius:16px;display:flex;gap:16px;align-items:center;"><div class="sk-box skeleton" style="width:46px;height:46px;border-radius:50%;flex-shrink:0;"></div><div style="flex:1;"><div class="sk-line skeleton" style="width:70%;margin-bottom:10px;"></div><div class="sk-line skeleton" style="width:50%;height:8px;"></div></div></div>
@@ -750,7 +1000,7 @@
 </main>
 
 <footer>
-  Veriler <a href="https://currency.bahadirduzcan.com.tr/" target="_blank">currency.bahadirduzcan.com.tr</a> üzerinden alınmaktadır &nbsp;·&nbsp;
+  Veriler <a href="https://currency.bahadirduzcan.com.tr/" target="_blank" rel="noopener noreferrer">currency.bahadirduzcan.com.tr</a> üzerinden canlı akış ile alınmaktadır &nbsp;·&nbsp;
   Son güncelleme: <span id="last-update">—</span> &nbsp;·&nbsp;
   Bu sayfa yalnızca bilgilendirme amaçlıdır.
 </footer>
@@ -759,13 +1009,25 @@
 /* ═══════════════════════════════════════════════════
    YAPILANDIRMA
 ═══════════════════════════════════════════════════ */
-const API_URL     = 'https://currency.bahadirduzcan.com.tr/';
-const REFRESH_SEC = 30;
-const HISTORY_MAX = 50; /* Her parite için saklanacak max veri sayısı */
+const API_URL               = 'https://currency.bahadirduzcan.com.tr/';
+const STREAM_URL            = 'https://currency.bahadirduzcan.com.tr/stream';
+const INITIAL_FALLBACK_MS   = 3000;  /* SSE ilk veriyi 3sn icinde getirmezse GET / yedegi */
+const FALLBACK_POLL_MS      = 5000;  /* SSE koparsa yeniden baglanana kadar 5sn yedek sorgu */
+const SSE_RECONNECT_BASE_MS = 3000;  /* EventSource CLOSED olursa yeniden baglanma gecikmesi */
+const SSE_RECONNECT_MAX_MS  = 15000;
+const HISTORY_MAX           = 50;    /* Her parite icin saklanacak max guncelleme sayisi */
+const FLASH_COOLDOWN_MS     = 450;   /* WCAG 2.3.1 uyumlu flash limiti (< 3/sn) */
 
 /* ═══════════════════════════════════════════════════
    PARAMETRİK TANIM TABLOLARI
 ═══════════════════════════════════════════════════ */
+const BIG_DEFS = [
+  { key:'USDTRY',    pair:'USD / TRY',   full:'Amerikan Doları · Türk Lirası',  flag:'🇺🇸', cls:'usd',    buyId:'big-usd-buy',  sellId:'big-usd-sell'  },
+  { key:'EURTRY',    pair:'EUR / TRY',   full:'Euro · Türk Lirası',             flag:'🇪🇺', cls:'eur',    buyId:'big-eur-buy',  sellId:'big-eur-sell'  },
+  { key:'GBPTRY',    pair:'GBP / TRY',   full:'İngiliz Sterlini · Türk Lirası', flag:'🇬🇧', cls:'gbp',    buyId:'big-gbp-buy',  sellId:'big-gbp-sell'  },
+  { key:'GRAMALTIN', pair:'ALTIN / TRY', full:'Gram Altın · Türk Lirası',       flag:'🏅', cls:'gold-c', buyId:'big-gold-buy', sellId:'big-gold-sell' },
+];
+
 const TRY_PAIRS = [
   { key:'USDTRY', pair:'USD/TRY', full:'Amerikan Doları',    flag:'🇺🇸', cls:'try' },
   { key:'EURTRY', pair:'EUR/TRY', full:'Euro',               flag:'🇪🇺', cls:'try' },
@@ -781,23 +1043,23 @@ const INTL_PAIRS = [
   { key:'GBPUSD', pair:'GBP/USD', full:'Sterlin / Dolar',         flag:'🇬🇧', cls:'intl' },
   { key:'USDJPY', pair:'USD/JPY', full:'Dolar / Japon Yeni',      flag:'🇺🇸', cls:'intl' },
   { key:'USDCAD', pair:'USD/CAD', full:'Dolar / Kanada Doları',   flag:'🇺🇸', cls:'intl' },
-  { key:'USDCHF', pair:'USD/CHF', full:'Dolar / İsviçre Frangı', flag:'🇺🇸', cls:'intl' },
+  { key:'USDCHF', pair:'USD/CHF', full:'Dolar / İsviçre Frangı',  flag:'🇺🇸', cls:'intl' },
   { key:'AUDUSD', pair:'AUD/USD', full:'Avustralya Doları',       flag:'🇦🇺', cls:'intl' },
 ];
 
 const METALS = [
   { key:'GRAMALTIN', name:'Altın',    sub:'Gram · XAU/TRY', icon:'🥇', iconcls:'gold-m'   },
-  { key:'GUMUSTRY',  name:'Gümüş',   sub:'Gram · XAG/TRY', icon:'🥈', iconcls:'silver-m' },
-  { key:'PLATIN',    name:'Platin',  sub:'Gram · XPT/TRY', icon:'💠', iconcls:'platin-m' },
-  { key:'PALADYUM',  name:'Paladyum',sub:'Gram · XPD/TRY', icon:'🔷', iconcls:'palad-m'  },
+  { key:'GUMUSTRY',  name:'Gümüş',    sub:'Gram · XAG/TRY', icon:'🥈', iconcls:'silver-m' },
+  { key:'PLATIN',    name:'Platin',   sub:'Gram · XPT/TRY', icon:'💠', iconcls:'platin-m' },
+  { key:'PALADYUM',  name:'Paladyum', sub:'Gram · XPD/TRY', icon:'🔷', iconcls:'palad-m'  },
 ];
 
 const COIN_SVG = {
-  quarter: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="url(#cg1)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">¼</text><defs><radialGradient id="cg1" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
-  half:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="url(#cg2)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">½</text><defs><radialGradient id="cg2" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
-  full:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="url(#cg3)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">1</text><defs><radialGradient id="cg3" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
-  ata:     `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="url(#cg4)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">ATA</text><defs><radialGradient id="cg4" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
-  ata5:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="url(#cg5)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">5×</text><defs><radialGradient id="cg5" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
+  quarter: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#cg1)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">¼</text><defs><radialGradient id="cg1" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
+  half:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#cg2)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">½</text><defs><radialGradient id="cg2" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
+  full:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#cg3)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">1</text><defs><radialGradient id="cg3" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
+  ata:     `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#cg4)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">ATA</text><defs><radialGradient id="cg4" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
+  ata5:    `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#cg5)" stroke="rgba(245,200,66,.4)" stroke-width="1"/><text x="12" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#090c12" font-family="Inter,sans-serif">5×</text><defs><radialGradient id="cg5" cx="35%" cy="35%"><stop offset="0%" stop-color="#ffe066"/><stop offset="100%" stop-color="#c8860a"/></radialGradient></defs></svg>`,
 };
 
 const COINS = [
@@ -805,78 +1067,159 @@ const COINS = [
   { key:'YARIM_YENI',  name:'Yarım Altın (Yeni)',  svg: COIN_SVG.half    },
   { key:'TEK_YENI',    name:'Tam Altın (Yeni)',    svg: COIN_SVG.full    },
   { key:'ATA_YENI',    name:'Ata Altın (Yeni)',    svg: COIN_SVG.ata     },
-  { key:'ATA5_YENI',   name:"5'li Ata (Yeni)",    svg: COIN_SVG.ata5    },
+  { key:'ATA5_YENI',   name:"5'li Ata (Yeni)",     svg: COIN_SVG.ata5    },
 ];
 
+const TICKER_DEFS = [
+  ...TRY_PAIRS.map(p => ({ key: p.key, name: p.pair })),
+  ...INTL_PAIRS.map(p => ({ key: p.key, name: p.pair })),
+  ...METALS.map(m => ({ key: m.key, name: m.name })),
+];
+
+const ALL_TRACKED_KEYS = Array.from(new Set([
+  ...BIG_DEFS.map(x => x.key),
+  ...TRY_PAIRS.map(x => x.key),
+  ...INTL_PAIRS.map(x => x.key),
+  ...METALS.map(x => x.key),
+  ...COINS.map(x => x.key),
+]));
+
+const MODAL_META = new Map();
+TRY_PAIRS.forEach(p  => MODAL_META.set(p.key, { pair: p.pair, full: p.full, flag: p.flag }));
+INTL_PAIRS.forEach(p => MODAL_META.set(p.key, { pair: p.pair, full: p.full, flag: p.flag }));
+METALS.forEach(m     => MODAL_META.set(m.key, { pair: m.name, full: m.sub,  flag: m.icon }));
+COINS.forEach(c      => MODAL_META.set(c.key, { pair: c.name, full: 'Altın Münze', flag: '🪙' }));
+
 /* ═══════════════════════════════════════════════════
-   GEÇMİŞ VERİ (sparkline & modal grafik için)
+   DURUM & GEÇMİŞ VERİ
 ═══════════════════════════════════════════════════ */
-const priceHistory = {}; /* key -> [satis, ...] */
+const priceHistory = Object.create(null); /* key -> [satis, ...] */
+const symbolState  = Object.create(null); /* key -> { buy, sell, degisim, dir } */
+const flashMeta    = new WeakMap();       /* el  -> { lastTs, alt } */
+
+let lastData         = null;
+let lastSeenUpdateAt = null;
+let domMounted       = false;
+
+/* Mount sonrasi in-place patch referanslari */
+const bigRefs    = new Map();
+const tryRefs    = new Map();
+const intlRefs   = new Map();
+const metalRefs  = new Map();
+const coinRefs   = new Map();
+const tickerRefs = new Map();
+const noResRefs  = Object.create(null);
+
+function toNum(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
 
 function pushHistory(key, val) {
-  if (val == null) return;
-  if (!priceHistory[key]) priceHistory[key] = [];
-  priceHistory[key].push(val);
-  if (priceHistory[key].length > HISTORY_MAX) priceHistory[key].shift();
+  if (val == null || !Number.isFinite(val)) return false;
+  let arr = priceHistory[key];
+  if (!arr) {
+    arr = [];
+    priceHistory[key] = arr;
+  }
+  if (arr.length > 0 && arr[arr.length - 1] === val) return false;
+  arr.push(val);
+  if (arr.length > HISTORY_MAX) arr.shift();
+  return true;
 }
 
 /* ═══════════════════════════════════════════════════
-   SPARKLINE SVG oluşturucu
+   SPARKLINE (IN-PLACE SVG PATCH — ZERO innerHTML)
 ═══════════════════════════════════════════════════ */
-function buildSparkline(vals, W, H, color) {
-  if (!vals || vals.length < 2) return `<svg viewBox="0 0 ${W} ${H}"></svg>`;
+function createSparklineMarkup(gradId, W, H) {
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+        <stop class="sp-stop-0" offset="0%" stop-color="#22c55e" stop-opacity=".25"/>
+        <stop class="sp-stop-1" offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path class="sp-area" d="" fill="url(#${gradId})"/>
+    <polyline class="sp-line" points="" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function bindSparklineRef(container, W, H) {
+  return {
+    stop0: container.querySelector('.sp-stop-0'),
+    stop1: container.querySelector('.sp-stop-1'),
+    areaEl: container.querySelector('.sp-area'),
+    lineEl: container.querySelector('.sp-line'),
+    W,
+    H,
+    lastSig: '',
+    lastColor: '#22c55e',
+  };
+}
+
+function updateSparkline(ref, vals) {
+  if (!ref || !vals || vals.length < 2) return;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const range = max - min || 1;
-  const pts = vals.map((v, i) => {
-    const x = (i / (vals.length - 1)) * W;
-    const y = H - ((v - min) / range) * (H - 4) - 2;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const polyline = pts.join(' ');
-  /* Area fill */
-  const first = pts[0].split(',');
-  const last  = pts[pts.length - 1].split(',');
-  const area  = `M${first[0]},${H} L${polyline.replace(/,/g,' L').replace(/ L/g,' ')} L${last[0]},${H} Z`.replace('L', '');
+  const W = ref.W;
+  const H = ref.H;
+  const lastIdx = vals.length - 1;
+  const pts = new Array(vals.length);
 
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs>
-      <linearGradient id="sg_${color.replace('#','')}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${color}" stop-opacity=".25"/>
-        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <path d="M${first[0]},${H} ${pts.map(p=>p).join(' L')} L${last[0]},${H} Z"
-          fill="url(#sg_${color.replace('#','')})" />
-    <polyline points="${polyline}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`;
+  for (let i = 0; i < vals.length; i++) {
+    const x = ((i / lastIdx) * W).toFixed(1);
+    const y = (H - ((vals[i] - min) / range) * (H - 4) - 2).toFixed(1);
+    pts[i] = `${x},${y}`;
+  }
+
+  const poly = pts.join(' ');
+  const color = vals[lastIdx] >= vals[0] ? '#22c55e' : '#ef4444';
+  if (poly === ref.lastSig && color === ref.lastColor) return;
+
+  ref.lastSig = poly;
+  if (color !== ref.lastColor) {
+    ref.stop0.setAttribute('stop-color', color);
+    ref.stop1.setAttribute('stop-color', color);
+    ref.lineEl.setAttribute('stroke', color);
+    ref.lastColor = color;
+  }
+
+  const firstX = pts[0].split(',')[0];
+  const lastX  = pts[lastIdx].split(',')[0];
+  ref.areaEl.setAttribute('d', `M${firstX},${H} L${pts.join(' L')} L${lastX},${H} Z`);
+  ref.lineEl.setAttribute('points', poly);
 }
 
 /* Modal için büyük chart (500×140) */
 function buildModalChart(vals) {
-  if (!vals || vals.length < 2) return '<text x="250" y="75" text-anchor="middle" fill="#64748b" font-size="12">Veri bekleniyor...</text>';
+  if (!vals || vals.length < 2) {
+    return '<text x="250" y="75" text-anchor="middle" fill="var(--muted)" font-size="12">Veri bekleniyor...</text>';
+  }
   const W = 500, H = 140;
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const range = max - min || 1;
+  const lastIdx = vals.length - 1;
   const pts = vals.map((v, i) => {
-    const x = (i / (vals.length - 1)) * W;
+    const x = (i / lastIdx) * W;
     const y = H - ((v - min) / range) * (H - 16) - 8;
     return [x, y];
   });
 
-  const isUp = vals[vals.length - 1] >= vals[0];
+  const isUp  = vals[lastIdx] >= vals[0];
   const color = isUp ? '#22c55e' : '#ef4444';
-
   const polyline = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-  const areaPath = `M${pts[0][0]},${H} ` + pts.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') + ` L${pts[pts.length-1][0]},${H} Z`;
+  const areaPath = `M${pts[0][0].toFixed(1)},${H} `
+    + pts.map(p => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
+    + ` L${pts[lastIdx][0].toFixed(1)},${H} Z`;
 
-  /* Grid lines */
   const gridLines = [0.25, 0.5, 0.75].map(r => {
     const y = H - r * (H - 16) - 8;
     const val = min + r * range;
-    return `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
-            <text x="4" y="${(y-3).toFixed(1)}" fill="#64748b" font-size="9" font-family="JetBrains Mono,monospace">${val.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})}</text>`;
+    return `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1"/>
+            <text x="4" y="${(y - 3).toFixed(1)}" fill="var(--muted)" font-size="9" font-family="JetBrains Mono,monospace">${val.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</text>`;
   }).join('');
 
   return `<defs>
@@ -888,11 +1231,11 @@ function buildModalChart(vals) {
   ${gridLines}
   <path d="${areaPath}" fill="url(#mcg)"/>
   <polyline points="${polyline}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="${pts[pts.length-1][0].toFixed(1)}" cy="${pts[pts.length-1][1].toFixed(1)}" r="4" fill="${color}" stroke="${color}" stroke-width="2"/>`;
+  <circle cx="${pts[lastIdx][0].toFixed(1)}" cy="${pts[lastIdx][1].toFixed(1)}" r="4" fill="${color}" stroke="${color}" stroke-width="2"/>`;
 }
 
 /* ═══════════════════════════════════════════════════
-   TEMA
+   TEMA & TICKER DURAKLATMA
 ═══════════════════════════════════════════════════ */
 const html = document.documentElement;
 let isDark = localStorage.getItem('theme') !== 'light';
@@ -908,36 +1251,35 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
   applyTheme();
 });
 
+const tickerWrap      = document.getElementById('ticker-wrap');
+const tickerToggleBtn = document.getElementById('ticker-toggle');
+const tickerIconPause = document.getElementById('ticker-icon-pause');
+const tickerIconPlay  = document.getElementById('ticker-icon-play');
+let tickerPaused      = false;
+
+tickerToggleBtn.addEventListener('click', () => {
+  tickerPaused = !tickerPaused;
+  tickerWrap.classList.toggle('is-paused', tickerPaused);
+  tickerIconPause.style.display = tickerPaused ? 'none' : 'block';
+  tickerIconPlay.style.display  = tickerPaused ? 'block' : 'none';
+  const label = tickerPaused ? 'Kayan bandı başlat' : 'Kayan bandı duraklat';
+  tickerToggleBtn.setAttribute('aria-label', label);
+  tickerToggleBtn.title = label;
+});
+
 /* ═══════════════════════════════════════════════════
-   HELPERS
+   FORMAT & FLASH HELPERS
 ═══════════════════════════════════════════════════ */
 function fmt(n, digits) {
-  if (n === undefined || n === null || isNaN(n)) return '—';
-  const d = digits !== undefined ? digits : (n < 10 ? 4 : n < 1000 ? 3 : 2);
-  return Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (n === undefined || n === null || !Number.isFinite(Number(n))) return '—';
+  const num = Number(n);
+  const d = digits !== undefined ? digits : (num < 10 ? 4 : num < 1000 ? 3 : 2);
+  return num.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
 function spreadVal(buy, sell) {
-  const s = sell - buy;
-  return s.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-}
-
-function fmtChange(dir) { return dirBadge(dir); }
-
-function flashEl(el, direction) {
-  el.classList.remove('flash-up','flash-dn');
-  void el.offsetWidth;
-  el.classList.add(direction === 1 ? 'flash-up' : 'flash-dn');
-}
-
-const prevValues = {};
-const prevPrices = {};
-
-function calcDir(key, currentSell) {
-  const prev = prevPrices[key];
-  prevPrices[key] = currentSell;
-  if (prev === undefined || prev === null || currentSell === prev) return 0;
-  return currentSell > prev ? 1 : -1;
+  if (buy == null || sell == null || !Number.isFinite(buy) || !Number.isFinite(sell)) return '—';
+  return (sell - buy).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
 function dirBadge(dir) {
@@ -946,9 +1288,8 @@ function dirBadge(dir) {
   return { text: '—', cls: 'flat' };
 }
 
-/* API'den gelen gunluk yuzde degisim (degisim alani) icin badge */
 function pctBadge(pct) {
-  if (pct === undefined || pct === null || isNaN(pct)) return { text: '—', cls: 'flat' };
+  if (pct === undefined || pct === null || !Number.isFinite(Number(pct))) return { text: '—', cls: 'flat' };
   const n = Number(pct);
   if (n === 0) return { text: '0,00%', cls: 'flat' };
   const sign = n > 0 ? '+' : '';
@@ -956,15 +1297,39 @@ function pctBadge(pct) {
   return { text: `${sign}${n.toFixed(2)}%`, cls };
 }
 
-function updateEl(id, newVal) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const prev = prevValues[id];
-  if (prev !== undefined && prev !== newVal) {
-    flashEl(el, newVal > prev ? 1 : -1);
+function parseApiDir(dirObj) {
+  const s = dirObj && (dirObj.satis_dir || dirObj.alis_dir);
+  if (s === 'up')   return 1;
+  if (s === 'down') return -1;
+  return 0;
+}
+
+/* Sifir layout reflow (offsetWidth yok) + cooldown korumali flash */
+function flashEl(el, direction) {
+  if (!el || !direction || document.hidden) return;
+  const now = performance.now();
+  const prev = flashMeta.get(el);
+  if (prev && (now - prev.lastTs) < FLASH_COOLDOWN_MS) return;
+
+  const alt = prev ? !prev.alt : false;
+  flashMeta.set(el, { lastTs: now, alt });
+  el.classList.remove('flash-up-a', 'flash-up-b', 'flash-dn-a', 'flash-dn-b');
+  el.classList.add(direction > 0 ? (alt ? 'flash-up-b' : 'flash-up-a') : (alt ? 'flash-dn-b' : 'flash-dn-a'));
+}
+
+function setTextIfChanged(el, text) {
+  if (el && el.textContent !== text) {
+    el.textContent = text;
+    return true;
   }
-  el.textContent = newVal;
-  prevValues[id] = newVal;
+  return false;
+}
+
+function setBadge(el, baseClass, badge) {
+  if (!el) return;
+  const nextCls = `${baseClass} ${badge.cls}`;
+  if (el.className !== nextCls) el.className = nextCls;
+  if (el.textContent !== badge.text) el.textContent = badge.text;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -972,61 +1337,92 @@ function updateEl(id, newVal) {
 ═══════════════════════════════════════════════════ */
 const modalOverlay = document.getElementById('modal-overlay');
 const modalClose   = document.getElementById('modal-close');
-let   modalKey     = null;
+const modalBuyEl   = document.getElementById('modal-buy');
+const modalSellEl  = document.getElementById('modal-sell');
+const modalMinEl   = document.getElementById('modal-min');
+const modalMaxEl   = document.getElementById('modal-max');
+const modalSprEl   = document.getElementById('modal-spread');
+const modalDirEl   = document.getElementById('modal-dir');
+const modalPctEl   = document.getElementById('modal-pct');
+const modalChartEl = document.getElementById('modal-chart');
+
+let modalKey       = null;
+let lastFocusedEl  = null;
 
 modalClose.addEventListener('click', closeModal);
 modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalKey) closeModal(); });
 
-function openModal(key, pair, full, flag, buy, sell, dir) {
+function openModal(key) {
+  const meta = MODAL_META.get(key);
+  if (!meta || !lastData) return;
+
   modalKey = key;
-  const chg  = dirBadge(dir);
+  lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  const st   = symbolState[key] || {};
   const hist = priceHistory[key] || [];
-  const vals = hist.length > 0 ? hist : (sell ? [sell] : []);
+  const vals = hist.length > 0 ? hist : (st.sell != null ? [st.sell] : []);
   const mn   = vals.length ? Math.min(...vals) : null;
   const mx   = vals.length ? Math.max(...vals) : null;
 
-  document.getElementById('modal-flag').textContent  = flag || '';
-  document.getElementById('modal-pair').textContent  = pair;
-  document.getElementById('modal-full').textContent  = full;
-  document.getElementById('modal-buy').textContent   = fmt(buy);
-  document.getElementById('modal-sell').textContent  = fmt(sell);
-  document.getElementById('modal-min').textContent   = mn ? fmt(mn) : '—';
-  document.getElementById('modal-max').textContent   = mx ? fmt(mx) : '—';
-  document.getElementById('modal-spread').textContent = (buy && sell) ? spreadVal(buy, sell) : '—';
+  document.getElementById('modal-flag').textContent = meta.flag || '';
+  document.getElementById('modal-pair').textContent = meta.pair;
+  document.getElementById('modal-full').textContent = meta.full;
 
-  const dirEl = document.getElementById('modal-dir');
-  dirEl.textContent  = chg.text;
-  dirEl.className    = `change-badge ${chg.cls}`;
+  modalBuyEl.textContent  = fmt(st.buy);
+  modalSellEl.textContent = fmt(st.sell);
+  modalMinEl.textContent  = mn != null ? fmt(mn) : '—';
+  modalMaxEl.textContent  = mx != null ? fmt(mx) : '—';
+  modalSprEl.textContent  = spreadVal(st.buy, st.sell);
 
-  document.getElementById('modal-chart').innerHTML = buildModalChart(vals);
+  setBadge(modalDirEl, 'change-badge', dirBadge(st.dir || 0));
+  setBadge(modalPctEl, 'change-badge', pctBadge(st.degisim));
+  modalChartEl.innerHTML = buildModalChart(vals);
 
   modalOverlay.classList.add('open');
+  modalOverlay.setAttribute('aria-hidden', 'false');
+  modalClose.focus({ preventScroll: true });
 }
 
 function closeModal() {
   modalOverlay.classList.remove('open');
+  modalOverlay.setAttribute('aria-hidden', 'true');
   modalKey = null;
+  if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+    lastFocusedEl.focus({ preventScroll: true });
+  }
+  lastFocusedEl = null;
 }
 
-/* Modal'ı canlı güncelle */
-function refreshModalIfOpen(data) {
+/* Modal'ı canlı güncelle (in-place patch) */
+function refreshModalIfOpen(changes) {
   if (!modalKey) return;
-  const d = data[modalKey];
-  if (!d) return;
-  const hist = priceHistory[modalKey] || [];
-  document.getElementById('modal-buy').textContent  = fmt(d.alis);
-  document.getElementById('modal-sell').textContent = fmt(d.satis);
-  document.getElementById('modal-chart').innerHTML  = buildModalChart(hist);
-  const mn = hist.length ? Math.min(...hist) : null;
-  const mx = hist.length ? Math.max(...hist) : null;
-  document.getElementById('modal-min').textContent = mn ? fmt(mn) : '—';
-  document.getElementById('modal-max').textContent = mx ? fmt(mx) : '—';
-  if (d.alis && d.satis) document.getElementById('modal-spread').textContent = spreadVal(d.alis, d.satis);
+  const ch = changes[modalKey];
+  const st = symbolState[modalKey];
+  if (!st) return;
+
+  const buyChanged  = setTextIfChanged(modalBuyEl, fmt(st.buy));
+  const sellChanged = setTextIfChanged(modalSellEl, fmt(st.sell));
+  if (buyChanged && ch && ch.buyDelta)   flashEl(modalBuyEl, ch.buyDelta);
+  if (sellChanged && ch && ch.sellDelta) flashEl(modalSellEl, ch.sellDelta);
+
+  setBadge(modalDirEl, 'change-badge', dirBadge(st.dir || 0));
+  setBadge(modalPctEl, 'change-badge', pctBadge(st.degisim));
+  setTextIfChanged(modalSprEl, spreadVal(st.buy, st.sell));
+
+  if (ch && ch.historyChanged) {
+    const hist = priceHistory[modalKey] || [];
+    const mn = hist.length ? Math.min(...hist) : null;
+    const mx = hist.length ? Math.max(...hist) : null;
+    setTextIfChanged(modalMinEl, mn != null ? fmt(mn) : '—');
+    setTextIfChanged(modalMaxEl, mx != null ? fmt(mx) : '—');
+    modalChartEl.innerHTML = buildModalChart(hist);
+  }
 }
 
 /* ═══════════════════════════════════════════════════
-   SEARCH
+   SEARCH (DOM YOK ETMEDEN VISIBILITY TOGGLE)
 ═══════════════════════════════════════════════════ */
 let searchQuery = '';
 const searchInput = document.getElementById('search-input');
@@ -1035,374 +1431,764 @@ const searchClear = document.getElementById('search-clear');
 searchInput.addEventListener('input', () => {
   searchQuery = searchInput.value.trim().toLowerCase();
   searchClear.classList.toggle('visible', searchQuery.length > 0);
-  if (lastData) renderFiltered(lastData);
+  if (domMounted) applySearchFilter();
 });
+
 searchClear.addEventListener('click', () => {
-  searchInput.value = ''; searchQuery = '';
+  searchInput.value = '';
+  searchQuery = '';
   searchClear.classList.remove('visible');
-  if (lastData) renderFiltered(lastData);
+  if (domMounted) applySearchFilter();
+  searchInput.focus();
 });
+
 function matchesSearch(text) {
   if (!searchQuery) return true;
-  return text.toLowerCase().includes(searchQuery);
+  return text.includes(searchQuery);
+}
+
+function filterGroup(refsMap, noResKey, countId, unit) {
+  let visible = 0;
+  refsMap.forEach(ref => {
+    const show = matchesSearch(ref.searchText);
+    if (ref.el.hidden === show) ref.el.hidden = !show;
+    if (show) visible++;
+  });
+  const noResEl = noResRefs[noResKey];
+  if (noResEl) noResEl.hidden = visible > 0;
+  const cntEl = document.getElementById(countId);
+  if (cntEl) cntEl.textContent = `${visible} ${unit}`;
+}
+
+function applySearchFilter() {
+  filterGroup(tryRefs,   'try',   'cnt-try',   'parite');
+  filterGroup(intlRefs,  'intl',  'cnt-intl',  'parite');
+  filterGroup(metalRefs, 'metal', 'cnt-metal', 'emtia');
+  filterGroup(coinRefs,  'coin',  'cnt-coin',  'münze');
 }
 
 /* ═══════════════════════════════════════════════════
-   RENDER
+   MOUNT ONCE (SKELETON -> STATIC DOM SHELL)
 ═══════════════════════════════════════════════════ */
-function renderRateCard(d) {
-  const sp   = spreadVal(d.buy, d.sell);
-  const chg  = fmtChange(d.dir);
-  const pct  = pctBadge(d.degisim);
-  const hist = priceHistory[d.key] || [];
-  const isUp = hist.length >= 2 ? hist[hist.length-1] >= hist[0] : true;
-  const spark = buildSparkline(hist, 180, 32, isUp ? '#22c55e' : '#ef4444');
-  return `
-  <div class="rate-card ${d.cls}" data-modal-key="${d.key}">
-    <div class="card-top">
-      <div class="currency-pair">
-        <div class="flag-wrap"><div class="flag base">${d.flag}</div></div>
-        <div>
-          <div class="pair-name">${d.pair}</div>
-          <div class="pair-full">${d.full}</div>
-        </div>
-      </div>
-      <div class="card-top-right">
-        <div class="trend-badge ${chg.cls}">${chg.text}</div>
-        <div class="change-badge ${pct.cls}">${pct.text}</div>
-      </div>
-    </div>
-    <div class="price-row">
-      <div class="price-box buy"><div class="price-label">ALIŞ</div><div class="price-value">${fmt(d.buy)}</div></div>
-      <div class="price-box sell"><div class="price-label">SATIŞ</div><div class="price-value">${fmt(d.sell)}</div></div>
-    </div>
-    <div class="sparkline-wrap">${spark}</div>
-    <div class="spread">
-      <span class="spread-label">Spread</span>
-      <span class="spread-value">${sp}</span>
-    </div>
-  </div>`;
+function noResultsHtml() {
+  return '<div class="no-results" hidden><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div>Sonuç bulunamadı</div></div>';
 }
 
-function renderMetalRow(m) {
-  const sp  = spreadVal(m.buy, m.sell);
-  const pct = pctBadge(m.degisim);
-  return `
-  <tr data-modal-key="${m.key}" style="cursor:pointer;">
-    <td>
-      <div class="metal-name">
-        <div class="metal-icon ${m.iconcls}">${m.icon}</div>
-        <div><div class="metal-label">${m.name}</div><div class="metal-sub">${m.sub}</div></div>
-      </div>
-    </td>
-    <td class="td-buy">${fmt(m.buy, 2)}</td>
-    <td class="td-sell">${fmt(m.sell, 2)}</td>
-    <td class="td-change"><span class="change-badge ${pct.cls}">${pct.text}</span></td>
-    <td class="td-spread">${sp}</td>
-  </tr>`;
-}
-
-function renderCoinCard(c) {
-  return `
-  <div class="coin-card" data-modal-key="${c.key}">
-    <div class="coin-icon">${c.svg}</div>
-    <div class="coin-info">
-      <div class="coin-name">${c.name}</div>
-      <div class="coin-prices">
-        <div class="coin-price buy"><div class="coin-price-label">ALIŞ</div><div class="coin-price-value">${fmt(c.buy, 0)} ₺</div></div>
-        <div class="coin-price sell"><div class="coin-price-label">SATIŞ</div><div class="coin-price-value">${fmt(c.sell, 0)} ₺</div></div>
-      </div>
-    </div>
-  </div>`;
-}
-
-function renderBigCards(data) {
-  const BIG_DEFS = [
-    { key:'USDTRY', pair:'USD / TRY', full:'Amerikan Doları · Türk Lirası', flag:'🇺🇸', cls:'usd', buyId:'big-usd-buy',  sellId:'big-usd-sell'  },
-    { key:'EURTRY', pair:'EUR / TRY', full:'Euro · Türk Lirası',             flag:'🇪🇺', cls:'eur', buyId:'big-eur-buy',  sellId:'big-eur-sell'  },
-    { key:'GBPTRY',    pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧', cls:'gbp', buyId:'big-gbp-buy',  sellId:'big-gbp-sell'  },
-    { key:'GRAMALTIN', pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',    flag:'🏅', cls:'gold-c',buyId:'big-gold-buy',sellId:'big-gold-sell' },
-  ];
-
-  const html = BIG_DEFS.map(c => {
-    const d    = data[c.key] || {};
-    const dir  = calcDir('big_' + c.key, d.satis);
-    const chg  = fmtChange(dir);
-    const pct  = pctBadge(d.degisim);
-    const hist = priceHistory[c.key] || [];
-    const isUp = hist.length >= 2 ? hist[hist.length-1] >= hist[0] : true;
-    const spark = buildSparkline(hist, 300, 40, isUp ? '#22c55e' : '#ef4444');
-    return `
-    <div class="big-card ${c.cls}" data-modal-key="${c.key}">
+function mountBigCards() {
+  const grid = document.getElementById('highlight-grid');
+  grid.innerHTML = BIG_DEFS.map(c => `
+    <div class="big-card ${c.cls}" data-modal-key="${c.key}" tabindex="0" role="button" aria-label="${c.pair} detayları">
       <div class="glow"></div>
       <div class="big-card-header">
         <div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div class="big-pair">${c.pair}</div>
-            <span class="change-badge ${chg.cls}" style="font-size:.68rem;">${chg.text}</span>
-            <span class="change-badge ${pct.cls}" style="font-size:.68rem;">${pct.text}</span>
+            <span class="change-badge flat js-dir" style="font-size:.68rem;">—</span>
+            <span class="change-badge flat js-pct" style="font-size:.68rem;">—</span>
           </div>
           <div class="big-full">${c.full}</div>
         </div>
-        <div class="big-flag">${c.flag}</div>
+        <div class="big-flag" aria-hidden="true">${c.flag}</div>
       </div>
       <div class="big-prices">
-        <div class="big-price-box buy"><div class="big-price-label">ALIŞ</div><div class="big-price-value" id="${c.buyId}">${fmt(d.alis)}</div></div>
-        <div class="big-price-box sell"><div class="big-price-label">SATIŞ</div><div class="big-price-value" id="${c.sellId}">${fmt(d.satis)}</div></div>
+        <div class="big-price-box buy"><div class="big-price-label">ALIŞ</div><div class="big-price-value" id="${c.buyId}">—</div></div>
+        <div class="big-price-box sell"><div class="big-price-label">SATIŞ</div><div class="big-price-value" id="${c.sellId}">—</div></div>
       </div>
-      <div class="big-sparkline">${spark}</div>
-    </div>`;
-  }).join('');
+      <div class="big-sparkline">${createSparklineMarkup('sg_big_' + c.key, 300, 40)}</div>
+    </div>`).join('');
 
-  document.getElementById('highlight-grid').innerHTML = html;
+  bigRefs.clear();
+  grid.querySelectorAll('.big-card').forEach(card => {
+    const key = card.dataset.modalKey;
+    bigRefs.set(key, {
+      el: card,
+      dirEl:  card.querySelector('.js-dir'),
+      pctEl:  card.querySelector('.js-pct'),
+      buyEl:  card.querySelector('.big-price-box.buy .big-price-value'),
+      sellEl: card.querySelector('.big-price-box.sell .big-price-value'),
+      spark:  bindSparklineRef(card.querySelector('.big-sparkline'), 300, 40),
+    });
+  });
 }
 
-/* ── Event delegation: tüm tıklanabilir kartlar için tek listener ── */
+function mountRateGrid(gridId, pairs, refsMap, noResKey) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = pairs.map(d => `
+    <div class="rate-card ${d.cls}" data-modal-key="${d.key}" tabindex="0" role="button" aria-label="${d.pair} detayları">
+      <div class="card-top">
+        <div class="currency-pair">
+          <div class="flag-wrap" aria-hidden="true"><div class="flag base">${d.flag}</div></div>
+          <div>
+            <div class="pair-name">${d.pair}</div>
+            <div class="pair-full">${d.full}</div>
+          </div>
+        </div>
+        <div class="card-top-right">
+          <div class="trend-badge flat js-dir">—</div>
+          <div class="change-badge flat js-pct">—</div>
+        </div>
+      </div>
+      <div class="price-row">
+        <div class="price-box buy"><div class="price-label">ALIŞ</div><div class="price-value js-buy">—</div></div>
+        <div class="price-box sell"><div class="price-label">SATIŞ</div><div class="price-value js-sell">—</div></div>
+      </div>
+      <div class="sparkline-wrap">${createSparklineMarkup('sg_' + noResKey + '_' + d.key, 180, 32)}</div>
+      <div class="spread">
+        <span class="spread-label">Spread</span>
+        <span class="spread-value js-spread">—</span>
+      </div>
+    </div>`).join('') + noResultsHtml();
+
+  refsMap.clear();
+  pairs.forEach(p => {
+    const card = grid.querySelector(`.rate-card[data-modal-key="${p.key}"]`);
+    if (!card) return;
+    refsMap.set(p.key, {
+      el:         card,
+      searchText: `${p.pair} ${p.full} ${p.key}`.toLowerCase(),
+      dirEl:      card.querySelector('.js-dir'),
+      pctEl:      card.querySelector('.js-pct'),
+      buyEl:      card.querySelector('.js-buy'),
+      sellEl:     card.querySelector('.js-sell'),
+      spreadEl:   card.querySelector('.js-spread'),
+      spark:      bindSparklineRef(card.querySelector('.sparkline-wrap'), 180, 32),
+    });
+  });
+  noResRefs[noResKey] = grid.querySelector('.no-results');
+}
+
+function mountMetalRows() {
+  const tbody = document.getElementById('metal-body');
+  tbody.innerHTML = METALS.map(m => `
+    <tr data-modal-key="${m.key}" tabindex="0" role="button" aria-label="${m.name} detayları">
+      <td>
+        <div class="metal-name">
+          <div class="metal-icon ${m.iconcls}" aria-hidden="true">${m.icon}</div>
+          <div><div class="metal-label">${m.name}</div><div class="metal-sub">${m.sub}</div></div>
+        </div>
+      </td>
+      <td class="td-buy"><span class="td-price-pill js-buy">—</span></td>
+      <td class="td-sell"><span class="td-price-pill js-sell">—</span></td>
+      <td class="td-change"><span class="change-badge flat js-pct">—</span></td>
+      <td class="td-spread js-spread">—</td>
+    </tr>`).join('')
+    + '<tr class="js-no-results" hidden><td colspan="5" class="no-results">Sonuç bulunamadı</td></tr>';
+
+  metalRefs.clear();
+  METALS.forEach(m => {
+    const row = tbody.querySelector(`tr[data-modal-key="${m.key}"]`);
+    if (!row) return;
+    metalRefs.set(m.key, {
+      el:         row,
+      searchText: `${m.name} ${m.sub} ${m.key}`.toLowerCase(),
+      buyEl:      row.querySelector('.js-buy'),
+      sellEl:     row.querySelector('.js-sell'),
+      pctEl:      row.querySelector('.js-pct'),
+      spreadEl:   row.querySelector('.js-spread'),
+    });
+  });
+  noResRefs.metal = tbody.querySelector('.js-no-results');
+}
+
+function mountCoinCards() {
+  const grid = document.getElementById('coin-grid');
+  grid.innerHTML = COINS.map(c => `
+    <div class="coin-card" data-modal-key="${c.key}" tabindex="0" role="button" aria-label="${c.name} detayları">
+      <div class="coin-icon">${c.svg}</div>
+      <div class="coin-info">
+        <div class="coin-name">${c.name}</div>
+        <div class="coin-prices">
+          <div class="coin-price buy"><div class="coin-price-label">ALIŞ</div><div class="coin-price-value js-buy">—</div></div>
+          <div class="coin-price sell"><div class="coin-price-label">SATIŞ</div><div class="coin-price-value js-sell">—</div></div>
+        </div>
+      </div>
+    </div>`).join('') + noResultsHtml();
+
+  coinRefs.clear();
+  COINS.forEach(c => {
+    const card = grid.querySelector(`.coin-card[data-modal-key="${c.key}"]`);
+    if (!card) return;
+    coinRefs.set(c.key, {
+      el:         card,
+      searchText: `${c.name} ${c.key} altın`.toLowerCase(),
+      buyEl:      card.querySelector('.js-buy'),
+      sellEl:     card.querySelector('.js-sell'),
+    });
+  });
+  noResRefs.coin = grid.querySelector('.no-results');
+}
+
+/* Marquee ticker: SADECE BİR KEZ mount edilir — canlı tick'lerde innerHTML asla değişmez! */
+function mountTicker() {
+  const track = document.getElementById('ticker');
+  const buildHalf = (isDup) => TICKER_DEFS.map(t => `
+    <div class="ticker-item" data-ticker-key="${t.key}"${isDup ? ' data-ticker-dup="true" aria-hidden="true"' : ''}>
+      <span class="name">${t.name}</span>
+      <span class="val flat js-tval">—</span>
+      <span class="dir flat js-tdir">—</span>
+    </div>`).join('');
+
+  track.innerHTML = buildHalf(false) + buildHalf(true);
+
+  tickerRefs.clear();
+  track.querySelectorAll('.ticker-item').forEach(item => {
+    const key = item.dataset.tickerKey;
+    if (!tickerRefs.has(key)) tickerRefs.set(key, []);
+    tickerRefs.get(key).push({
+      valEl: item.querySelector('.js-tval'),
+      dirEl: item.querySelector('.js-tdir'),
+    });
+  });
+}
+
+function mountAllViews() {
+  mountBigCards();
+  mountRateGrid('try-grid', TRY_PAIRS, tryRefs, 'try');
+  mountRateGrid('intl-grid', INTL_PAIRS, intlRefs, 'intl');
+  mountMetalRows();
+  mountCoinCards();
+  mountTicker();
+  domMounted = true;
+  applySearchFilter();
+}
+
+/* ═══════════════════════════════════════════════════
+   IN-PLACE PATCHING (CANLI SSE TICK'LERİ — SIFIR RE-MOUNT)
+═══════════════════════════════════════════════════ */
+function patchBigCards(changes, isInitial) {
+  bigRefs.forEach((ref, key) => {
+    const st = symbolState[key];
+    const ch = changes[key];
+    if (!st) return;
+
+    const buyChanged  = setTextIfChanged(ref.buyEl, fmt(st.buy));
+    const sellChanged = setTextIfChanged(ref.sellEl, fmt(st.sell));
+    if (!isInitial) {
+      if (buyChanged && ch.buyDelta)   flashEl(ref.buyEl, ch.buyDelta);
+      if (sellChanged && ch.sellDelta) flashEl(ref.sellEl, ch.sellDelta);
+    }
+
+    setBadge(ref.dirEl, 'change-badge', dirBadge(st.dir));
+    setBadge(ref.pctEl, 'change-badge', pctBadge(st.degisim));
+    if (ch.historyChanged) updateSparkline(ref.spark, priceHistory[key]);
+  });
+}
+
+function patchRateGroup(refsMap, changes, isInitial) {
+  refsMap.forEach((ref, key) => {
+    const st = symbolState[key];
+    const ch = changes[key];
+    if (!st) return;
+
+    const buyChanged  = setTextIfChanged(ref.buyEl, fmt(st.buy));
+    const sellChanged = setTextIfChanged(ref.sellEl, fmt(st.sell));
+    if (!isInitial) {
+      if (buyChanged && ch.buyDelta)   flashEl(ref.buyEl, ch.buyDelta);
+      if (sellChanged && ch.sellDelta) flashEl(ref.sellEl, ch.sellDelta);
+    }
+
+    setBadge(ref.dirEl, 'trend-badge', dirBadge(st.dir));
+    setBadge(ref.pctEl, 'change-badge', pctBadge(st.degisim));
+    setTextIfChanged(ref.spreadEl, spreadVal(st.buy, st.sell));
+    if (ch.historyChanged) updateSparkline(ref.spark, priceHistory[key]);
+  });
+}
+
+function patchMetalRows(changes, isInitial) {
+  metalRefs.forEach((ref, key) => {
+    const st = symbolState[key];
+    const ch = changes[key];
+    if (!st) return;
+
+    const buyChanged  = setTextIfChanged(ref.buyEl, fmt(st.buy, 2));
+    const sellChanged = setTextIfChanged(ref.sellEl, fmt(st.sell, 2));
+    if (!isInitial) {
+      if (buyChanged && ch.buyDelta)   flashEl(ref.buyEl, ch.buyDelta);
+      if (sellChanged && ch.sellDelta) flashEl(ref.sellEl, ch.sellDelta);
+    }
+
+    setBadge(ref.pctEl, 'change-badge', pctBadge(st.degisim));
+    setTextIfChanged(ref.spreadEl, spreadVal(st.buy, st.sell));
+  });
+}
+
+function patchCoinCards(changes, isInitial) {
+  coinRefs.forEach((ref, key) => {
+    const st = symbolState[key];
+    const ch = changes[key];
+    if (!st) return;
+
+    const buyText  = st.buy != null  ? `${fmt(st.buy, 0)} ₺`  : '—';
+    const sellText = st.sell != null ? `${fmt(st.sell, 0)} ₺` : '—';
+    const buyChanged  = setTextIfChanged(ref.buyEl, buyText);
+    const sellChanged = setTextIfChanged(ref.sellEl, sellText);
+    if (!isInitial) {
+      if (buyChanged && ch.buyDelta)   flashEl(ref.buyEl, ch.buyDelta);
+      if (sellChanged && ch.sellDelta) flashEl(ref.sellEl, ch.sellDelta);
+    }
+  });
+}
+
+function patchTicker(changes, isInitial) {
+  tickerRefs.forEach((copies, key) => {
+    const st = symbolState[key];
+    const ch = changes[key];
+    if (!st) return;
+
+    const valText = fmt(st.sell);
+    const dirCls  = st.dir === 1 ? 'up' : st.dir === -1 ? 'dn' : 'flat';
+    const dirChar = st.dir === 1 ? '▲'  : st.dir === -1 ? '▼'  : '—';
+    const valCls  = `val ${dirCls} js-tval`;
+    const dirFull = `dir ${dirCls} js-tdir`;
+
+    for (let i = 0; i < copies.length; i++) {
+      const c = copies[i];
+      const changed = setTextIfChanged(c.valEl, valText);
+      if (c.valEl.className !== valCls && !c.valEl.className.includes('flash-')) {
+        c.valEl.className = valCls;
+      } else {
+        c.valEl.classList.remove('up', 'dn', 'flat');
+        c.valEl.classList.add(dirCls);
+      }
+      if (c.dirEl.className !== dirFull) c.dirEl.className = dirFull;
+      if (c.dirEl.textContent !== dirChar) c.dirEl.textContent = dirChar;
+      if (!isInitial && changed && ch.sellDelta) flashEl(c.valEl, ch.sellDelta);
+    }
+  });
+}
+
+/* ── Event delegation: tıklama ve klavye ile detay modalı açma ── */
 document.addEventListener('click', e => {
   const card = e.target.closest('[data-modal-key]');
-  if (!card) return;
-  const key = card.dataset.modalKey;
-  if (!lastData) return;
-  /* Hangi tanım listesinde bu key var? */
-  const allDefs = [
-    ...TRY_PAIRS.map(p => ({ key:p.key, pair:p.pair, full:p.full, flag:p.flag })),
-    ...INTL_PAIRS.map(p => ({ key:p.key, pair:p.pair, full:p.full, flag:p.flag })),
-    ...METALS.map(m => ({ key:m.key, pair:m.name, full:m.sub, flag:'' })),
-    ...COINS.map(c => ({ key:c.key, pair:c.name, full:'Altın Münze', flag:'' })),
-    { key:'USDTRY', pair:'USD / TRY', full:'Amerikan Doları · Türk Lirası', flag:'🇺🇸' },
-    { key:'EURTRY', pair:'EUR / TRY', full:'Euro · Türk Lirası',             flag:'🇪🇺' },
-    { key:'GBPTRY',    pair:'GBP / TRY', full:'İngiliz Sterlini · Türk Lirası',flag:'🇬🇧' },
-    { key:'GRAMALTIN', pair:'ALTIN / TRY',full:'Gram Altın · Türk Lirası',    flag:'🏅' },
-  ];
-  const def = allDefs.find(x => x.key === key);
-  if (!def) return;
-  const d = lastData[key] || {};
-  const hist = priceHistory[key] || [];
-  const dir = hist.length >= 2
-    ? (hist[hist.length-1] > hist[hist.length-2] ? 1 : hist[hist.length-1] < hist[hist.length-2] ? -1 : 0)
-    : 0;
-  openModal(key, def.pair, def.full, def.flag, d.alis, d.satis, dir);
+  if (!card || !lastData) return;
+  openModal(card.dataset.modalKey);
 });
 
-function buildTicker(data) {
-  const items = [
-    ...TRY_PAIRS.map(p  => ({ name: p.pair, val: data[p.key]?.satis, dir: prevPrices['ticker_' + p.key] !== undefined ? (data[p.key]?.satis > prevPrices['ticker_' + p.key] ? 1 : data[p.key]?.satis < prevPrices['ticker_' + p.key] ? -1 : 0) : 0 })),
-    ...INTL_PAIRS.map(p => ({ name: p.pair, val: data[p.key]?.satis, dir: prevPrices['ticker_' + p.key] !== undefined ? (data[p.key]?.satis > prevPrices['ticker_' + p.key] ? 1 : data[p.key]?.satis < prevPrices['ticker_' + p.key] ? -1 : 0) : 0 })),
-    ...METALS.map(m     => ({ name: m.name, val: data[m.key]?.satis, dir: prevPrices['ticker_' + m.key] !== undefined ? (data[m.key]?.satis > prevPrices['ticker_' + m.key] ? 1 : data[m.key]?.satis < prevPrices['ticker_' + m.key] ? -1 : 0) : 0 })),
-  ].filter(x => x.val != null);
-
-  [...TRY_PAIRS, ...INTL_PAIRS].forEach(p => { prevPrices['ticker_' + p.key] = data[p.key]?.satis; });
-  METALS.forEach(m => { prevPrices['ticker_' + m.key] = data[m.key]?.satis; });
-
-  const html = [...items, ...items].map(t => {
-    const up = t.dir >= 0;
-    return `
-    <div class="ticker-item">
-      <span class="name">${t.name}</span>
-      <span class="val ${up?'up':'dn'}">${fmt(t.val)}</span>
-      <span class="${up?'up':'dn'}">${t.dir === 1 ? '▲' : t.dir === -1 ? '▼' : '—'}</span>
-    </div>`;
-  }).join('');
-  document.getElementById('ticker').innerHTML = html;
-}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest('[data-modal-key]');
+  if (!card || !lastData) return;
+  e.preventDefault();
+  openModal(card.dataset.modalKey);
+});
 
 /* ═══════════════════════════════════════════════════
-   FILTERED RENDER
+   VERİ İŞLEME & CROSS-RATE FALLBACK
 ═══════════════════════════════════════════════════ */
-function renderFiltered(data) {
-  const tryRows = TRY_PAIRS
-    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis), degisim: d.degisim }; })
-    .filter(r => matchesSearch(r.pair) || matchesSearch(r.full));
-  document.getElementById('try-grid').innerHTML = tryRows.length
-    ? tryRows.map(renderRateCard).join('')
-    : '<div class="no-results"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div>Sonuç bulunamadı</div></div>';
-  const cntTry = document.getElementById('cnt-try');
-  if (cntTry) cntTry.textContent = tryRows.length + ' parite';
-
-  const intlRows = INTL_PAIRS
-    .map(p => { const d = data[p.key] || {}; return { ...p, buy: d.alis, sell: d.satis, dir: calcDir(p.key, d.satis), degisim: d.degisim }; })
-    .filter(r => matchesSearch(r.pair) || matchesSearch(r.full));
-  document.getElementById('intl-grid').innerHTML = intlRows.length
-    ? intlRows.map(renderRateCard).join('')
-    : '<div class="no-results"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div>Sonuç bulunamadı</div></div>';
-  const cntIntl = document.getElementById('cnt-intl');
-  if (cntIntl) cntIntl.textContent = intlRows.length + ' parite';
-
-  const metalRows = METALS
-    .map(m => { const d = data[m.key] || {}; return { ...m, buy: d.alis, sell: d.satis, dir: calcDir(m.key, d.satis), degisim: d.degisim }; })
-    .filter(m => matchesSearch(m.name) || matchesSearch(m.sub));
-  document.getElementById('metal-body').innerHTML = metalRows.length
-    ? metalRows.map(renderMetalRow).join('')
-    : '<tr><td colspan="5" class="no-results">Sonuç bulunamadı</td></tr>';
-
-  const coinRows = COINS
-    .map(c => { const d = data[c.key] || {}; return { ...c, buy: d.alis, sell: d.satis }; })
-    .filter(c => matchesSearch(c.name));
-  document.getElementById('coin-grid').innerHTML = coinRows.length
-    ? coinRows.map(renderCoinCard).join('')
-    : '<div class="no-results"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><div>Sonuç bulunamadı</div></div>';
-}
-
-/* ═══════════════════════════════════════════════════
-   FETCH & UPDATE
-═══════════════════════════════════════════════════ */
-let lastData = null;
-
-/* Truncgil v4 sadece TRY pariteleri veriyor; uluslararası
-   parite cross-rate'lerini TRY tabanli kurlardan turetiyoruz.
-   Mantik: A/B = (A/TRY) / (B/TRY), TRY iptal olur. */
-function synthesizeIntlPairs(data) {
-  const get = (k) => {
+/* API uluslararası pariteyi doğrudan veriyorsa onu koru; yalnızca eksikse TRY'den türet */
+function ensureIntlPairs(data) {
+  const valid = (k) => {
     const d = data[k];
-    if (!d || !d.alis || !d.satis) return null;
-    return d;
+    if (!d) return null;
+    const a = toNum(d.alis);
+    const s = toNum(d.satis);
+    if (a == null || s == null || a <= 0 || s <= 0) return null;
+    return { alis: a, satis: s, degisim: toNum(d.degisim) ?? 0 };
   };
 
   const cross = (a, b) => {
     if (!a || !b) return null;
     return {
-      alis:    a.alis  / b.satis,                // konservatif bid
-      satis:   a.satis / b.alis,                 // konservatif ask
-      degisim: (a.degisim ?? 0) - (b.degisim ?? 0),
-      type:    'Currency',
-      name:    'CrossPair',
+      alis:     a.alis  / b.satis,
+      satis:    a.satis / b.alis,
+      degisim:  a.degisim - b.degisim,
+      type:     'Currency',
+      name:     'CrossPair',
       computed: true,
     };
   };
 
-  const usd = get('USDTRY');
-  const eur = get('EURTRY');
-  const gbp = get('GBPTRY');
-  const jpy = get('JPYTRY');
-  const cad = get('CADTRY');
-  const chf = get('CHFTRY');
-  const aud = get('AUDTRY');
+  const usd = valid('USDTRY');
+  const eur = valid('EURTRY');
+  const gbp = valid('GBPTRY');
+  const jpy = valid('JPYTRY');
+  const cad = valid('CADTRY');
+  const chf = valid('CHFTRY');
+  const aud = valid('AUDTRY');
 
-  const eurusd = cross(eur, usd);  if (eurusd) data.EURUSD = eurusd;
-  const gbpusd = cross(gbp, usd);  if (gbpusd) data.GBPUSD = gbpusd;
-  const audusd = cross(aud, usd);  if (audusd) data.AUDUSD = audusd;
-
-  /* USD bazli olanlar icin tersine cevirme: USD/JPY = 1 / (JPY/USD) */
-  if (usd && jpy) {
-    data.USDJPY = {
-      alis:    usd.alis  / jpy.satis,
-      satis:   usd.satis / jpy.alis,
-      degisim: (usd.degisim ?? 0) - (jpy.degisim ?? 0),
-      type:    'Currency',
-      name:    'CrossPair',
-      computed: true,
-    };
-  }
-  if (usd && cad) {
-    data.USDCAD = {
-      alis:    usd.alis  / cad.satis,
-      satis:   usd.satis / cad.alis,
-      degisim: (usd.degisim ?? 0) - (cad.degisim ?? 0),
-      type:    'Currency',
-      name:    'CrossPair',
-      computed: true,
-    };
-  }
-  if (usd && chf) {
-    data.USDCHF = {
-      alis:    usd.alis  / chf.satis,
-      satis:   usd.satis / chf.alis,
-      degisim: (usd.degisim ?? 0) - (chf.degisim ?? 0),
-      type:    'Currency',
-      name:    'CrossPair',
-      computed: true,
-    };
-  }
+  if (!valid('EURUSD')) { const v = cross(eur, usd); if (v) data.EURUSD = v; }
+  if (!valid('GBPUSD')) { const v = cross(gbp, usd); if (v) data.GBPUSD = v; }
+  if (!valid('AUDUSD')) { const v = cross(aud, usd); if (v) data.AUDUSD = v; }
+  if (!valid('USDJPY')) { const v = cross(usd, jpy); if (v) data.USDJPY = v; }
+  if (!valid('USDCAD')) { const v = cross(usd, cad); if (v) data.USDCAD = v; }
+  if (!valid('USDCHF')) { const v = cross(usd, chf); if (v) data.USDCHF = v; }
 }
 
 function applyData(data) {
-  /* Once cross-pair'leri hesapla ki sonraki adimlar gorebilsin */
-  synthesizeIntlPairs(data);
-
+  ensureIntlPairs(data);
   lastData = data;
 
-  /* Geçmiş veriyi güncelle */
-  [...TRY_PAIRS, ...INTL_PAIRS, ...METALS, ...COINS].forEach(item => {
-    const key = item.key;
-    const d = data[key];
-    if (d?.satis) pushHistory(key, d.satis);
-  });
+  const isInitial = !domMounted;
+  if (isInitial) mountAllViews();
 
-  renderBigCards(data);
-  renderFiltered(data);
-  buildTicker(data);
-  refreshModalIfOpen(data);
+  const changes = Object.create(null);
+
+  for (let i = 0; i < ALL_TRACKED_KEYS.length; i++) {
+    const key = ALL_TRACKED_KEYS[i];
+    const d   = data[key] || {};
+    const buy     = toNum(d.alis);
+    const sell    = toNum(d.satis);
+    const degisim = toNum(d.degisim);
+    const prev    = symbolState[key];
+
+    let buyDelta  = 0;
+    let sellDelta = 0;
+    if (!isInitial && prev) {
+      if (buy != null && prev.buy != null && buy !== prev.buy)     buyDelta  = buy > prev.buy ? 1 : -1;
+      if (sell != null && prev.sell != null && sell !== prev.sell) sellDelta = sell > prev.sell ? 1 : -1;
+    }
+
+    const apiDir = parseApiDir(d.dir);
+    let dir;
+    if (sellDelta !== 0)     dir = sellDelta;
+    else if (buyDelta !== 0) dir = buyDelta;
+    else if (apiDir !== 0)   dir = apiDir;
+    else                     dir = prev ? prev.dir : 0;
+
+    const historyChanged = sell != null ? pushHistory(key, sell) : false;
+
+    symbolState[key] = { buy, sell, degisim, dir };
+    changes[key] = { buyDelta, sellDelta, historyChanged };
+  }
+
+  patchBigCards(changes, isInitial);
+  patchRateGroup(tryRefs, changes, isInitial);
+  patchRateGroup(intlRefs, changes, isInitial);
+  patchMetalRows(changes, isInitial);
+  patchCoinCards(changes, isInitial);
+  patchTicker(changes, isInitial);
+  refreshModalIfOpen(changes);
 }
 
-/* Son basariyla isledigimiz update_date — ayni gelirse re-render ETMEYIZ */
-let lastSeenUpdateAt = null;
+function handlePayload(json) {
+  if (!json || typeof json !== 'object' || !json.data) return false;
+  const incomingUpdate = json.last_update || null;
+  lastSeenUpdateAt = incomingUpdate;
+  applyData(json.data);
 
-async function fetchRates() {
-  const badge = document.getElementById('live-badge');
-  const icon  = document.getElementById('spin-icon');
-
-  icon.style.transform = 'rotate(360deg)';
-  setTimeout(() => { icon.style.transform = 'rotate(0deg)'; }, 400);
-
-  try {
-    const res  = await fetch(API_URL, { cache: 'no-store' });
-    const json = await res.json();
-
-    if (json.data) {
-      const incomingUpdate = json.last_update || null;
-
-      // Veri degismedi: sadece "live" gostergesini yesilde tut, hicbir DOM yeniden cizilmesin
-      if (incomingUpdate && incomingUpdate === lastSeenUpdateAt) {
-        badge.style.background  = 'rgba(34,197,94,.12)';
-        badge.style.borderColor = 'rgba(34,197,94,.28)';
-        badge.style.color       = '#22c55e';
-        badge.querySelector('.live-dot').style.background = '#22c55e';
-        return; // erken cikis — hiçbir tablo/kart yenilenmez
-      }
-
-      lastSeenUpdateAt = incomingUpdate;
-      applyData(json.data);
-
-      const lu = document.getElementById('last-update');
-      if (lu) lu.textContent = incomingUpdate || new Date().toLocaleTimeString('tr-TR');
-
-      badge.style.background  = 'rgba(34,197,94,.12)';
-      badge.style.borderColor = 'rgba(34,197,94,.28)';
-      badge.style.color       = '#22c55e';
-      badge.querySelector('.live-dot').style.background = '#22c55e';
-    }
-  } catch (err) {
-    console.warn('Fetch hatası:', err);
-    badge.style.background  = 'rgba(239,68,68,.12)';
-    badge.style.borderColor = 'rgba(239,68,68,.28)';
-    badge.style.color       = '#ef4444';
-    badge.querySelector('.live-dot').style.background = '#ef4444';
+  const lu = document.getElementById('last-update');
+  if (lu) {
+    setTextIfChanged(lu, incomingUpdate || new Date().toLocaleTimeString('tr-TR'));
   }
+  return true;
 }
 
 /* ═══════════════════════════════════════════════════
-   COUNTDOWN
+   BAĞLANTI DURUMU UI
 ═══════════════════════════════════════════════════ */
-let cdLeft = REFRESH_SEC;
-function startCountdown() {
-  const el = document.getElementById('refresh-cd');
-  cdLeft = REFRESH_SEC;
-  const t = setInterval(() => {
-    cdLeft--;
-    if (el) el.textContent = cdLeft + 's';
-    if (cdLeft <= 0) { clearInterval(t); fetchRates().then(startCountdown); }
-  }, 1000);
+const liveBadgeEl     = document.getElementById('live-badge');
+const liveStatusEl    = document.getElementById('live-status-text');
+const refreshBtnEl    = document.getElementById('refresh-badge');
+const refreshCdEl     = document.getElementById('refresh-cd');
+const spinIconEl      = document.getElementById('spin-icon');
+
+let connectionState = 'connecting';
+
+function setConnectionState(state, customText) {
+  connectionState = state;
+  liveBadgeEl.classList.remove('is-connecting', 'is-live', 'is-reconnecting', 'is-fallback', 'is-error');
+  refreshBtnEl.classList.toggle('is-fallback', state === 'fallback');
+
+  if (state === 'live') {
+    liveBadgeEl.classList.add('is-live');
+    setTextIfChanged(liveStatusEl, customText || 'CANLI AKIŞ');
+    liveBadgeEl.title = 'Server-Sent Events canlı akışı aktif';
+    setTextIfChanged(refreshCdEl, 'SSE');
+    refreshBtnEl.title = 'Canlı SSE akışı aktif · Manuel yenilemek için tıklayın';
+  } else if (state === 'reconnecting') {
+    liveBadgeEl.classList.add('is-reconnecting');
+    setTextIfChanged(liveStatusEl, customText || 'YENİDEN BAĞLANIYOR…');
+    liveBadgeEl.title = 'Canlı akış yeniden bağlanıyor';
+    if (!fallbackPollTimer) setTextIfChanged(refreshCdEl, 'Yenile');
+    refreshBtnEl.title = 'Canlı akış yeniden bağlanıyor · Şimdi yenile';
+  } else if (state === 'fallback') {
+    liveBadgeEl.classList.add('is-fallback');
+    setTextIfChanged(liveStatusEl, customText || 'YEDEK MOD');
+    liveBadgeEl.title = 'SSE bağlantısı beklenirken 5sn yedek sorgu aktif';
+    refreshBtnEl.title = 'Yedek mod (5sn) · Canlı akışı hemen yeniden dene';
+  } else if (state === 'error') {
+    liveBadgeEl.classList.add('is-error');
+    setTextIfChanged(liveStatusEl, customText || 'BAĞLANTI HATASI');
+    liveBadgeEl.title = 'Sunucu bağlantısı kurulamadı';
+    if (!fallbackPollTimer) setTextIfChanged(refreshCdEl, 'Yenile');
+    refreshBtnEl.title = 'Yeniden bağlanmak için tıklayın';
+  } else {
+    liveBadgeEl.classList.add('is-connecting');
+    setTextIfChanged(liveStatusEl, customText || 'BAĞLANIYOR…');
+    liveBadgeEl.title = 'Canlı SSE akışına bağlanılıyor';
+    setTextIfChanged(refreshCdEl, 'SSE');
+    refreshBtnEl.title = 'Verileri yenile / canlı akışı tazele';
+  }
 }
+
+function triggerSpin() {
+  spinIconEl.classList.remove('is-spinning');
+  requestAnimationFrame(() => {
+    spinIconEl.classList.add('is-spinning');
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   CANLI SSE AKIŞI + 5SN YEDEK POLLING YÖNETİCİSİ
+═══════════════════════════════════════════════════ */
+let eventSource          = null;
+let initialFallbackTimer = null;
+let fallbackPollTimer    = null;
+let fallbackCdTimer      = null;
+let fallbackCdLeft       = 0;
+let sseReconnectTimer    = null;
+let sseReconnectAttempt  = 0;
+let hasReceivedData      = false;
+let isUnloading          = false;
+let isSnapshotInFlight   = false;
+
+function clearInitialFallback() {
+  if (initialFallbackTimer) {
+    clearTimeout(initialFallbackTimer);
+    initialFallbackTimer = null;
+  }
+}
+
+function clearSseReconnectTimer() {
+  if (sseReconnectTimer) {
+    clearTimeout(sseReconnectTimer);
+    sseReconnectTimer = null;
+  }
+}
+
+function stopFallbackPolling() {
+  if (fallbackPollTimer) {
+    clearInterval(fallbackPollTimer);
+    fallbackPollTimer = null;
+  }
+  if (fallbackCdTimer) {
+    clearInterval(fallbackCdTimer);
+    fallbackCdTimer = null;
+  }
+  fallbackCdLeft = 0;
+}
+
+function startFallbackPolling() {
+  if (isUnloading || fallbackPollTimer) return;
+  const pollSec = Math.round(FALLBACK_POLL_MS / 1000);
+  fallbackCdLeft = pollSec;
+  setTextIfChanged(refreshCdEl, `${fallbackCdLeft}s`);
+
+  fallbackCdTimer = setInterval(() => {
+    if (fallbackCdLeft > 1) {
+      fallbackCdLeft--;
+      setTextIfChanged(refreshCdEl, `${fallbackCdLeft}s`);
+    }
+  }, 1000);
+
+  fallbackPollTimer = setInterval(() => {
+    if (isUnloading) return;
+    if (eventSource && eventSource.readyState === EventSource.OPEN) {
+      stopFallbackPolling();
+      setConnectionState('live');
+      return;
+    }
+    fallbackCdLeft = pollSec;
+    setTextIfChanged(refreshCdEl, `${fallbackCdLeft}s`);
+    fetchSnapshot(true);
+  }, FALLBACK_POLL_MS);
+}
+
+async function fetchSnapshot(fromFallback = false) {
+  if (isSnapshotInFlight || isUnloading) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    setConnectionState('error', 'ÇEVRİMDIŞI');
+    return;
+  }
+  isSnapshotInFlight = true;
+  if (!fromFallback) triggerSpin();
+
+  try {
+    const res = await fetch(API_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (handlePayload(json)) {
+      hasReceivedData = true;
+      clearInitialFallback();
+      if (!eventSource || eventSource.readyState !== EventSource.OPEN) {
+        if (fallbackPollTimer) setConnectionState('fallback');
+      }
+    }
+  } catch (err) {
+    console.warn('Snapshot fetch hatası:', err);
+    if (!eventSource || eventSource.readyState !== EventSource.OPEN) {
+      setConnectionState('error');
+    }
+  } finally {
+    isSnapshotInFlight = false;
+  }
+}
+
+function closeStream() {
+  clearInitialFallback();
+  clearSseReconnectTimer();
+  if (eventSource) {
+    eventSource.onopen = null;
+    eventSource.onmessage = null;
+    eventSource.onerror = null;
+    try { eventSource.close(); } catch (_) { /* ignore */ }
+    eventSource = null;
+  }
+}
+
+function scheduleSseReconnect() {
+  if (isUnloading || sseReconnectTimer) return;
+  const delay = Math.min(SSE_RECONNECT_BASE_MS * Math.pow(2, sseReconnectAttempt), SSE_RECONNECT_MAX_MS);
+  sseReconnectAttempt++;
+  sseReconnectTimer = setTimeout(() => {
+    sseReconnectTimer = null;
+    if (!isUnloading) connectStream(false);
+  }, delay);
+}
+
+function connectStream(resetBackoff = false) {
+  if (isUnloading) return;
+  if (resetBackoff) sseReconnectAttempt = 0;
+
+  if (typeof EventSource === 'undefined') {
+    setConnectionState('fallback');
+    fetchSnapshot(true);
+    startFallbackPolling();
+    return;
+  }
+
+  closeStream();
+  if (!hasReceivedData) {
+    setConnectionState('connecting');
+    initialFallbackTimer = setTimeout(() => {
+      initialFallbackTimer = null;
+      if (!hasReceivedData && !isUnloading) {
+        fetchSnapshot(true);
+      }
+    }, INITIAL_FALLBACK_MS);
+  } else if (connectionState !== 'fallback') {
+    setConnectionState('reconnecting');
+  }
+
+  let es;
+  try {
+    es = new EventSource(STREAM_URL);
+  } catch (err) {
+    console.warn('EventSource başlatılamadı:', err);
+    setConnectionState('fallback');
+    fetchSnapshot(true);
+    startFallbackPolling();
+    scheduleSseReconnect();
+    return;
+  }
+
+  eventSource = es;
+
+  es.onopen = () => {
+    if (eventSource !== es || isUnloading) return;
+    sseReconnectAttempt = 0;
+    clearSseReconnectTimer();
+    stopFallbackPolling();
+    setConnectionState('live');
+  };
+
+  es.onmessage = (event) => {
+    if (eventSource !== es || isUnloading || !event.data) return;
+    let json;
+    try {
+      json = JSON.parse(event.data);
+    } catch (err) {
+      console.warn('SSE veri ayrıştırma hatası:', err);
+      return;
+    }
+    if (!json || typeof json !== 'object' || !json.data) return;
+
+    clearInitialFallback();
+    stopFallbackPolling();
+    sseReconnectAttempt = 0;
+    hasReceivedData = true;
+    setConnectionState('live');
+    handlePayload(json);
+  };
+
+  es.onerror = () => {
+    if (eventSource !== es || isUnloading) return;
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setConnectionState('error', 'ÇEVRİMDIŞI');
+      return;
+    }
+
+    if (es.readyState === EventSource.CLOSED) {
+      closeStream();
+      setConnectionState(hasReceivedData ? 'fallback' : 'reconnecting');
+      if (!hasReceivedData) fetchSnapshot(true);
+      startFallbackPolling();
+      scheduleSseReconnect();
+    } else {
+      /* EventSource tarayıcı tarafından otomatik yeniden bağlanıyor (CONNECTING) */
+      setConnectionState(fallbackPollTimer && hasReceivedData ? 'fallback' : 'reconnecting');
+      if (!hasReceivedData) fetchSnapshot(true);
+      startFallbackPolling();
+    }
+  };
+}
+
+/* Manuel yenileme / yeniden bağlanma butonu */
+refreshBtnEl.addEventListener('click', () => {
+  triggerSpin();
+  fetchSnapshot(false);
+  if (!eventSource || eventSource.readyState !== EventSource.OPEN) {
+    connectStream(true);
+  }
+});
+
+/* Sayfa yaşam döngüsü: bfcache dostu temiz kapanış ve yeniden bağlanma */
+function teardownConnections() {
+  isUnloading = true;
+  closeStream();
+  stopFallbackPolling();
+}
+
+window.addEventListener('pagehide', teardownConnections);
+window.addEventListener('beforeunload', teardownConnections);
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) {
+    isUnloading = false;
+    connectStream(true);
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !isUnloading) {
+    if (!eventSource || eventSource.readyState === EventSource.CLOSED) {
+      connectStream(true);
+    }
+  }
+});
+
+window.addEventListener('online', () => {
+  if (!isUnloading) connectStream(true);
+});
+
+window.addEventListener('offline', () => {
+  setConnectionState('error', 'ÇEVRİMDIŞI');
+});
 
 /* ═══════════════════════════════════════════════════
    CLOCK
 ═══════════════════════════════════════════════════ */
+const clockEl   = document.getElementById('clock');
+const dateStrEl = document.getElementById('date-str');
+
 function updateClock() {
   const now = new Date();
-  document.getElementById('clock').textContent =
-    now.toLocaleTimeString('tr-TR');
-  document.getElementById('date-str').textContent =
-    now.toLocaleDateString('tr-TR', { day:'2-digit', month:'long', year:'numeric', weekday:'short' });
+  setTextIfChanged(clockEl, now.toLocaleTimeString('tr-TR'));
+  setTextIfChanged(
+    dateStrEl,
+    now.toLocaleDateString('tr-TR', { day:'2-digit', month:'long', year:'numeric', weekday:'short' })
+  );
 }
 updateClock();
 setInterval(updateClock, 1000);
@@ -1410,7 +2196,7 @@ setInterval(updateClock, 1000);
 /* ═══════════════════════════════════════════════════
    BAŞLAT
 ═══════════════════════════════════════════════════ */
-fetchRates().then(startCountdown);
+connectStream(true);
 </script>
 </body>
 </html>
